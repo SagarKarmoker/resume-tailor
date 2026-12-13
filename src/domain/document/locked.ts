@@ -17,10 +17,15 @@ const CONTACT_SECTION = /\b(contact|personal|personal details|profile|header|ide
 const CONTACT_LABEL =
   /^(?:name|e-?mail|phone|mobile|tel|address|location|website|portfolio|linkedin|github)\s*[:：]/i;
 
-/** A phone-shaped run must also contain enough digits to avoid matching dates and ranges. */
+/**
+ * A phone-shaped run must also contain enough digits to avoid matching dates and ranges.
+ * Digits are counted in the matched run only: counting the whole block would false-lock
+ * ordinary paragraphs whose years and metrics add up to 9+ digits ("2021-2024 … 40%").
+ */
 function looksLikePhone(text: string): boolean {
-  if (!PHONE.test(text)) return false;
-  const digits = text.replace(/\D/g, "");
+  const match = text.match(PHONE);
+  if (!match) return false;
+  const digits = match[0].replace(/\D/g, "");
   return digits.length >= 9 && digits.length <= 15;
 }
 

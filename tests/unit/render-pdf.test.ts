@@ -1,3 +1,4 @@
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { PdfParser, parsePdf } from "@/adapters/parse/pdf/parser";
@@ -189,6 +190,26 @@ describe("PDF renderer", () => {
     await expect(
       new PdfRenderer().render({ document: empty, sourceBytes, rewrites: {} }),
     ).rejects.toMatchObject({ code: "RENDER_FAILED" });
+  });
+
+  it("preserves the source page size (Letter) instead of forcing A4", async () => {
+    const pdf = await PDFDocument.create();
+    const page = pdf.addPage([612, 792]);
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    page.drawText("Jane Doe resume body line.", { x: 50, y: 700, size: 10, font });
+    const letterBytes = await pdf.save();
+
+    const parsed = await parsePdf(letterBytes);
+    const result = await new PdfRenderer().render({
+      document: parsed,
+      sourceBytes: letterBytes,
+      rewrites: {},
+    });
+
+    const output = await PDFDocument.load(result.bytes);
+    const size = output.getPage(0).getSize();
+    expect(size.width).toBe(612);
+    expect(size.height).toBe(792);
   });
 
   it("is registered in the renderer registry", () => {

@@ -22,6 +22,10 @@ export interface TextHint {
   italic?: boolean;
   /** Nesting depth for list items, 0-based. */
   listLevel?: number;
+  /** Horizontal alignment detected by the PDF parser (layout-faithful re-render, R-53). */
+  align?: "left" | "center" | "right";
+  /** X position of the block's first line in PDF points (layout-faithful re-render). */
+  xPt?: number;
 }
 
 export interface DocumentBlock {

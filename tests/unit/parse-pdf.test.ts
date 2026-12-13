@@ -1,3 +1,4 @@
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { parsePdf } from "@/adapters/parse/pdf/parser";
@@ -27,6 +28,35 @@ describe("PDF parser", () => {
     expect(codes).toContain("PDF_NO_STYLE_INFO");
     expect(codes).toContain("PDF_TEXT_ONLY");
     expect(document.metadata.parser).toBe("pdf-text");
+  });
+
+  it("recovers layout hints: name size/centering and heading scale", async () => {
+    const pdf = await PDFDocument.create();
+    const page = pdf.addPage([612, 792]);
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const regular = await pdf.embedFont(StandardFonts.Helvetica);
+    const name = "JANE DOE";
+    const nameWidth = bold.widthOfTextAtSize(name, 20);
+    page.drawText(name, { x: (612 - nameWidth) / 2, y: 730, size: 20, font: bold });
+    page.drawText("EXPERIENCE", { x: 50, y: 690, size: 13, font: bold });
+    page.drawText("Built services in TypeScript and Node.js.", {
+      x: 50,
+      y: 665,
+      size: 10,
+      font: regular,
+    });
+
+    const document = await parsePdf(await pdf.save());
+    const blocks = document.sections.flatMap((section) => section.blocks);
+
+    const nameBlock = blocks.find((block) => block.text === name);
+    expect(nameBlock?.hint.fontSizePt).toBe(20);
+    expect(nameBlock?.hint.align).toBe("center");
+    expect(nameBlock?.hint.bold).toBe(true);
+
+    const heading = blocks.find((block) => block.text === "EXPERIENCE");
+    expect(heading?.type).toBe("heading");
+    expect(heading?.hint.fontSizePt).toBe(13);
   });
 
   it("fails cleanly on an unreadable PDF", async () => {
