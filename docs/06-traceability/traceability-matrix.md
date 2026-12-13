@@ -67,13 +67,13 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
 | R-45 token budget | per-call cap, usage counters; run cap pending | TC-GEN-05 | US-43 | 3 | 🟡 Counters implemented; hard cap pending |
 | R-46 idempotent runs | `run_locks` primary key, idempotency key | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock implemented; run pipeline pending |
-| R-50 output format | renderer registry | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | ⚠️ ADR-0003/4 Proposed |
+| R-50 output format | `DocumentRenderer` port; LaTeX adapter landed | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | 🟡 LaTeX implemented; DOCX/PDF next |
 | R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
 | R-52 DOCX fidelity | DOCX renderer | TC-DOCX-01, TC-DOCX-02 | US-45 | 4 | ⚠️ Blocked by O-1 |
 | R-53 PDF fidelity | PDF renderer + disclosure | TC-PDF-01 | US-47 | 4 | ⚠️ Blocked by O-2 |
-| R-54 LaTeX preamble | LaTeX renderer | TC-TEX-01 | US-46 | 4 | ⚠️ Blocked by O-3 |
+| R-54 LaTeX preamble | `LatexRenderer`, line-addressed edits | TC-TEX-01 | US-46 | 4 | ✅ Implemented |
 | R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
-| R-56 round trip | `validate_fidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | 🟡 Comparator implemented; needs renderer output |
+| R-56 round trip | `renderValidated`, `compareFidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | 🟡 Implemented for LaTeX; DOCX/PDF pending |
 | R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
 | R-58 preview | results UI, source download | TC-VER-01 | US-51 | 5 | ✅ Designed |
 | R-60 diff view | diff service + UI | TC-VER-02 | US-49 | 4 | ✅ Designed |

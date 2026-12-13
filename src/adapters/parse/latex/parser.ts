@@ -129,8 +129,8 @@ export function parseLatex(source: string): ReturnType<typeof createParsedDocume
   let current: RawSection = { title: "Resume", blocks: [] };
   let inList = false;
   let listLevel = 0;
-  let listItem: { text: string; startLine: number } | undefined;
-  let paragraph: { lines: string[]; startLine: number } | undefined;
+  let listItem: { text: string; startLine: number; endLine: number } | undefined;
+  let paragraph: { lines: string[]; startLine: number; endLine: number } | undefined;
 
   const flushParagraph = (): void => {
     if (paragraph === undefined) return;
@@ -140,7 +140,7 @@ export function parseLatex(source: string): ReturnType<typeof createParsedDocume
         type: "paragraph",
         text,
         path: "document.tex",
-        ref: `L${paragraph.startLine}`,
+        ref: `L${paragraph.startLine}-${paragraph.endLine}`,
         hint: { styleName: "paragraph" },
       });
     }
@@ -155,7 +155,7 @@ export function parseLatex(source: string): ReturnType<typeof createParsedDocume
         type: "list-item",
         text,
         path: "document.tex",
-        ref: `L${listItem.startLine}`,
+        ref: `L${listItem.startLine}-${listItem.endLine}`,
         hint: { styleName: inList ? "item" : "paragraph", listLevel: Math.max(0, listLevel - 1) },
       });
     }
@@ -236,18 +236,28 @@ export function parseLatex(source: string): ReturnType<typeof createParsedDocume
 
     if (inList && ITEM.test(line)) {
       flushListItem();
-      listItem = { text: line.replace(ITEM, "").trim(), startLine: lineNumber };
+      listItem = {
+        text: line.replace(ITEM, "").trim(),
+        startLine: lineNumber,
+        endLine: lineNumber,
+      };
       continue;
     }
 
     if (inList) {
-      if (listItem === undefined) listItem = { text: "", startLine: lineNumber };
+      if (listItem === undefined)
+        listItem = { text: "", startLine: lineNumber, endLine: lineNumber };
       listItem.text = `${listItem.text} ${trimmed}`.trim();
+      listItem.endLine = lineNumber;
       continue;
     }
 
-    if (paragraph === undefined) paragraph = { lines: [trimmed], startLine: lineNumber };
-    else paragraph.lines.push(trimmed);
+    if (paragraph === undefined)
+      paragraph = { lines: [trimmed], startLine: lineNumber, endLine: lineNumber };
+    else {
+      paragraph.lines.push(trimmed);
+      paragraph.endLine = lineNumber;
+    }
   }
 
   flushListItem();
