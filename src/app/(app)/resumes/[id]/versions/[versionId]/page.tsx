@@ -157,11 +157,13 @@ export default async function VersionComparisonPage({
             <figure className="flex flex-col gap-2">
               <figcaption className="text-sm font-medium">Before — original</figcaption>
               <div className="rounded-xl border border-border bg-card p-2 shadow-card">
+                {/* No sandbox attribute: Chrome's PDF viewer cannot run inside a
+                    sandboxed iframe without allow-scripts (shows the blocked icon).
+                    Framed content is our own generated PDF served inline. */}
                 <iframe
                   title="Original preview"
                   src={`/api/resumes/${id}/original?inline=1`}
                   className="h-[60vh] w-full rounded-lg border-0 bg-card"
-                  sandbox="allow-same-origin"
                 />
               </div>
             </figure>
@@ -172,7 +174,6 @@ export default async function VersionComparisonPage({
                   title="Version preview"
                   src={`/api/versions/${version.id}?inline=1`}
                   className="h-[60vh] w-full rounded-lg border-0 bg-card"
-                  sandbox="allow-same-origin"
                 />
               </div>
             </figure>
