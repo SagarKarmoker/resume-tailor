@@ -1,0 +1,24 @@
+Product Data Analyst (Growth)
+Dataforge is hiring a Product Data Analyst to join the Growth pod (product, design, eng).
+You will own experimentation readouts and the activation funnel, and help us replace
+dashboard sprawl with a governed metric layer.
+
+What you will do:
+- Analyse product funnels in SQL/Python; define activation and retention metrics with PMs.
+- Design and read out A/B tests end to end, including guardrails and long-term holdouts.
+- Maintain dbt models and semantic metrics so every team reports the same numbers.
+- Build executive-facing reporting in Looker (our standard BI tool as of this year).
+- Audit event taxonomy and instrumentation quality with product engineering.
+
+Required:
+- 3+ years in product or growth data roles with heavy SQL.
+- Production dbt experience (models, tests, documentation) is essential.
+- Python for analysis (pandas or Polars); comfort with git-based workflows.
+- Experience designing and analysing A/B tests, including common pitfalls (peeking, SRM).
+
+Nice to have:
+- Looker / LookML experience (moving from Tableau this year).
+- Forecasting or causal inference experience (diff-in-diff, synthetic control).
+- B2B SaaS domain knowledge.
+
+Remote in Spain or EU ±1h, with monthly Madrid meetups and a strong writing culture.

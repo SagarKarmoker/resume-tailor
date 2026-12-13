@@ -1,0 +1,27 @@
+Senior Backend Engineer, Payments Platform
+Helios Health is hiring a Senior Backend Engineer to own the services that price and reconcile
+healthcare claims in real time. You will join a team of eight engineers (four backend, two
+platform, two QA) working in TypeScript end to end.
+
+What you will do:
+- Design and build high-throughput Node.js/TypeScript services that price claims at
+  1,000+ requests per second, with p99 latency under 300ms.
+- Own PostgreSQL schemas and Redis-backed caching/deduplication for idempotent payment flows.
+- Work on event-driven integrations (Kafka or SQS) between pricing, ledger and provider networks.
+- Drive reliability: structured logging, distributed tracing, SLOs and blameless postmortems.
+- Mentor mid-level engineers and lead design reviews for cross-team features.
+
+Required:
+- 5+ years of backend experience with TypeScript and Node.js in production.
+- Deep PostgreSQL experience: indexing, query tuning, migrations at scale.
+- Production experience with Redis (caching, queues or deduplication).
+- Experience running services on AWS (ECS, RDS, SQS) with infrastructure as code.
+- A track record of reducing latency or cost with measurable results.
+
+Nice to have:
+- Kubernetes (EKS) operational experience.
+- Payments, billing or healthcare claims domain knowledge.
+- GraphQL federation experience.
+
+We offer a remote-friendly US team, quarterly on-sites in Austin, and an engineering culture that
+values written design docs over meeting-heavy coordination.

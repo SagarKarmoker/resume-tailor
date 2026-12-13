@@ -1,0 +1,42 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{enumitem}
+\newcommand{\role}[1]{\textbf{#1}}
+
+\begin{document}
+
+\begin{center}
+\textbf{Arjun Mehta} \\
+arjun.mehta@example.com \textbackslash{}textbullet{} +1 (512) 555-0148 \textbackslash{}textbullet{} Austin, TX \textbackslash{}textbullet{} linkedin.com/in/arjunmehta
+\end{center}
+
+Senior Backend Engineer
+
+Backend engineer with 7 years building payment and healthcare APIs in TypeScript. I care about boring, observable systems: typed contracts, idempotent jobs, and latency budgets that teams actually measure.
+
+\section{Experience}
+\role{Helios Health} --- Senior Backend Engineer (2022 - Present)
+\begin{itemize}
+  \item Led the migration of the claims-pricing service from a monolith to three Node.js/TypeScript services, cutting p99 latency by 42\% (480ms to 280ms) at 900 requests per second peak.
+  \item Designed an idempotent payment-reversal flow with Redis-backed deduplication, reducing duplicate provider charges from 0.4\% of transactions to under 0.01\%.
+  \item Introduced structured logging and OpenTelemetry traces across 14 services, cutting median incident diagnosis time from 55 minutes to 18 minutes.
+  \item Mentored 4 engineers; ran weekly design reviews and the team's TypeScript guild.
+\end{itemize}
+\role{Northwind Traders} --- Backend Engineer (2019 - 2022)
+\begin{itemize}
+  \item Built the subscriptions billing API (PostgreSQL, Redis, Stripe) serving 60,000 paying accounts; owned dunning retry logic that recovered 11\% of failed first payments.
+  \item Shipped a GraphQL gateway consolidating 6 REST services, reducing median mobile payload size by 38\%.
+  \item Migrated background jobs from cron to BullMQ queues on Redis, eliminating overlapping job runs during deploys.
+\end{itemize}
+
+\section{Skills}
+\begin{itemize}
+  \item TypeScript, Node.js, PostgreSQL, Redis, GraphQL, REST, BullMQ, Kafka basics
+  \item AWS (ECS, RDS, SQS, Lambda), Docker, GitHub Actions, Terraform basics
+  \item Observability: OpenTelemetry, Prometheus, Grafana, structured logging with pino
+\end{itemize}
+
+\section{Education}
+B.Tech, Computer Science, VIT Vellore, 2015 - 2019
+
+\end{document}

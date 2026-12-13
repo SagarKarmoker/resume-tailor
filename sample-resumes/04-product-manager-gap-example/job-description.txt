@@ -1,0 +1,25 @@
+Senior Technical Product Manager, Cloud Platform
+PlatformCo is hiring a Senior Technical PM to own our container platform roadmap (managed
+Kubernetes control plane, 400+ enterprise customers). This is a deeply technical role:
+you will sit with platform engineers, read architecture docs, and own roadmap trade-offs
+between features, reliability and cost.
+
+Responsibilities:
+- Own the platform roadmap: scheduling, networking, observability and upgrade experience.
+- Talk to enterprise platform teams weekly; translate pain into sequenced, measurable bets.
+- Define platform SLOs with SRE and drive error-budget policy trade-offs.
+- Partner with engineering on build-vs-buy for components (runtime, policy engine, billing).
+- Bring a point of view on AI-assisted operations features for the platform roadmap.
+
+Required:
+- 5+ years as a PM in B2B SaaS, including at least 2 years on infrastructure/platform products.
+- Working knowledge of Kubernetes internals (scheduling, networking, operators) and cloud VMs.
+- Experience with developer-platform customers: evaluating DX by time-to-first-deploy etc.
+- Strong analytical skills: funnel/SLO dashboards, cohort analysis, SQL fluency.
+
+Nice to have:
+- Experience shipping ML/AI features or MLOps tooling.
+- Open-source contributions to CNCF ecosystem projects.
+- Enterprise sales cycles and procurement experience.
+
+Dublin hybrid (2 days/week in office).

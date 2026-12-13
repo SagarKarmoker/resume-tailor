@@ -1,0 +1,24 @@
+Senior Frontend Engineer, Product Design Engineering
+Brightcart is looking for a Senior Frontend Engineer for our self-serve analytics dashboard
+(React, TypeScript, ~40k weekly active users). You will partner directly with design on the
+component library and own dashboard performance end to end.
+
+Responsibilities:
+- Build data-dense React/TypeScript interfaces: virtualized tables, saved views, realtime updates.
+- Evolve our design system (tokens, primitives, docs) used by five squads.
+- Own web performance budgets: LCP, INP and bundle size, with CI enforcement.
+- Drive our accessibility roadmap to WCAG 2.2 AA across the product surface.
+- Mentor engineers in frontend craft: testing strategy, review quality, DX tooling.
+
+Must have:
+- 5+ years with React and TypeScript in production SaaS or e-commerce products.
+- Deep knowledge of design systems and accessible component patterns.
+- Hands-on performance work (Core Web Vitals) with before/after data.
+- End-to-end testing experience with Playwright or Cypress.
+
+Nice to have:
+- Vue or Svelte experience (we have one legacy marketing surface in Vue).
+- Data visualisation (D3, canvas) for custom charts.
+- Experience with micro-frontends.
+
+Remote within EU ±2h. Annual team weeks in Warsaw and Lisbon.
