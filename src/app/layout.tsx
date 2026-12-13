@@ -22,8 +22,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh antialiased">{children}</body>
+    // suppressHydrationWarning: browser extensions (e.g. Bitdefender's bis_*) inject
+    // attributes onto <html>/<body> before hydration; those are not app-rendered diffs.
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+      <body className="min-h-dvh antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
