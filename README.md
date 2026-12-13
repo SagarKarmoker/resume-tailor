@@ -22,6 +22,9 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Structured logging, error taxonomy, request ids | ✅ |
 | Rate limiter (Redis token bucket + memory adapter) with 10 req/min rule | ✅ |
 | Health endpoint and boot-time configuration validation | ✅ |
+| Document model, DOCX/PDF/LaTeX parsers, parser registry | ✅ 54 unit tests |
+| Round-trip fidelity comparator and no-fabrication validator | ✅ 54 unit tests |
+| Artifact store (checksum, atomic write, traversal guard) | ✅ |
 | Accounts, session, persistence, uploads | ⛔ blocked — see below |
 
 > ⚠️ **Blocking decision.** MongoDB support is not available on the stable Prisma line: Prisma 7
@@ -70,8 +73,8 @@ src/
 ├── app/          # App Router: pages, route handlers (thin)
 ├── domain/       # pure rules: document model, fidelity, no-fabrication
 ├── application/  # use cases, orchestrating ports
-├── ports/        # interfaces (rate limiter today; blob store, repos next)
-├── adapters/     # implementations (Redis, memory, filesystem, LangGraph)
+├── ports/        # interfaces (rate limiter, parser, blob store)
+├── adapters/     # implementations (Redis, OOXML, unpdf, LaTeX, filesystem)
 ├── pipelines/    # LangGraph graphs and nodes
 └── lib/          # env, errors, http edge, logger, utils
 docker/           # Dockerfile, compose stack, Caddyfile

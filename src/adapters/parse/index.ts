@@ -7,7 +7,7 @@ import { LatexParser } from "@/adapters/parse/latex/parser";
 import { PdfParser } from "@/adapters/parse/pdf/parser";
 
 /**
- * Parser registry (R-11–R-13).
+ * Parser registry (R-12–R-14).
  *
  * Detection prefers the file extension and falls back to the MIME type, because browsers send
  * inconsistent MIME types for `.tex` and for DOCX written by some word processors.

@@ -4,7 +4,7 @@ import type { DocumentParser, ParseInput } from "@/ports/document-parser";
 import { AppError } from "@/lib/errors";
 
 /**
- * LaTeX parser (R-13, R-57, ADR-0009).
+ * LaTeX parser (R-14, R-54, ADR-0009).
  *
  * The contract is narrow on purpose: the preamble is captured byte-for-byte and never
  * regenerated, and only the constructs we can rewrite are modelled. Anything else becomes a

@@ -39,6 +39,12 @@ Import rules are enforced with ESLint `no-restricted-imports`:
 | `app/**` | `application`, `lib`, `ports` (types only) |
 | `pipelines/**` | `application`, `domain`, `ports` |
 
+**As built (2026-12-13).** Implemented and tested: `domain/document` (model, lock rules, fidelity
+comparator), `domain/tailoring/claims.ts` (deterministic no-fabrication rules),
+`ports/document-parser.ts`, `ports/blob-store.ts`, `adapters/parse/{docx,pdf,latex}`,
+`adapters/blob/filesystem-blob-store.ts`, `adapters/limiter/*`, `lib/{env,errors,http,logger}`.
+Not built yet: `application/**`, `pipelines/**`, `prisma/**` — blocked by O-12.
+
 ## 🧱 Domain model
 
 ```mermaid

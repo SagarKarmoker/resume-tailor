@@ -6,7 +6,7 @@ import type { DocumentParser, ParseInput } from "@/ports/document-parser";
 import { AppError } from "@/lib/errors";
 
 /**
- * PDF parser (R-12, R-56).
+ * PDF parser (R-13, R-56).
  *
  * PDF is a delivery format, not an editable one: text order and styling are recovered on a
  * best-effort basis, so this parser documents itself as low fidelity and the UI must present

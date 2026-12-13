@@ -22,7 +22,9 @@ Every requirement must trace to a design element, at least one test, and a sprin
 | Limits `R-80`–`R-85` | 6 | 6 | 6 | 6 |
 | Non-functional `NFR-01`–`NFR-18` | 18 | 18 | 12 | 18 |
 
-Gaps are listed at the bottom and tracked as backlog items.
+Status vocabulary: **✅ Designed** means design and tests are agreed; **✅ Implemented** means the
+code and its tests are merged; **🟡** states the remaining dependency explicitly; **⚠️** marks an open
+decision or a known gap. Gaps are listed at the bottom and tracked as backlog items.
 
 ## 📋 Functional traceability
 
@@ -38,10 +40,10 @@ Gaps are listed at the bottom and tracked as backlog items.
 | R-08 deletion | purge job, `DELETE /api/me` | TC-AUTH-06 | US-05 | 6 | ⚠️ Retention O-9 |
 | R-09 session revocation | session repository, password hook | TC-AUTH-04 | US-04 | 5 | ✅ Designed |
 | R-10 upload | `/api/resumes`, manifest validation | TC-UP-01, TC-UP-02 | US-20 | 2 | ✅ Designed |
-| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | ⚠️ Storage O-6 |
-| R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Designed |
-| R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Designed |
-| R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Designed |
+| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload wiring blocked by O-12 |
+| R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Implemented |
+| R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Implemented |
+| R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Implemented |
 | R-15 resume record | `Resume` model, status machine | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
 | R-16 hostile files | manifest validation, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Designed |
 | R-17 resume library | `/api/resumes` CRUD, UI list | TC-UP-03 | US-26 | 3 | ✅ Designed |
@@ -60,9 +62,9 @@ Gaps are listed at the bottom and tracked as backlog items.
 | R-34 block citations | change plan contract | TC-AN-02 | US-40 | 3 | ⚠️ Test gap |
 | R-40 run binding | `TailoringRun`, prompt version | TC-GEN-06 | US-42 | 3 | ✅ Designed |
 | R-41 provider adapter | `LlmGateway` + config | contract tests | US-42 | 3 | ✅ Designed |
-| R-42 no fabrication | `validate_claims`, repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Designed |
+| R-42 no fabrication | `validate_claims`, repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | 🟡 Validator implemented; repair loop pending |
 | R-43 rationale | `ChangePlan` entries, diff UI | TC-AN-02 | US-43 | 3 | ✅ Designed |
-| R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Designed |
+| R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
 | R-45 token budget | config + budget guard | TC-GEN-05 | US-43 | 3 | ✅ Designed |
 | R-46 idempotent runs | `activeRunKey`, idempotency key | TC-GEN-06, TC-LIM-03 | US-42 | 3 | ✅ Designed |
 | R-50 output format | renderer registry | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | ⚠️ ADR-0003/4 Proposed |
@@ -70,8 +72,8 @@ Gaps are listed at the bottom and tracked as backlog items.
 | R-52 DOCX fidelity | DOCX renderer | TC-DOCX-01, TC-DOCX-02 | US-45 | 4 | ⚠️ Blocked by O-1 |
 | R-53 PDF fidelity | PDF renderer + disclosure | TC-PDF-01 | US-47 | 4 | ⚠️ Blocked by O-2 |
 | R-54 LaTeX preamble | LaTeX renderer | TC-TEX-01 | US-46 | 4 | ⚠️ Blocked by O-3 |
-| R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | ✅ Designed |
-| R-56 round trip | `validate_fidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | ✅ Designed |
+| R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
+| R-56 round trip | `validate_fidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | 🟡 Comparator implemented; needs renderer output |
 | R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
 | R-58 preview | results UI, source download | TC-VER-01 | US-51 | 5 | ✅ Designed |
 | R-60 diff view | diff service + UI | TC-VER-02 | US-49 | 4 | ✅ Designed |
@@ -190,6 +192,7 @@ requirementDiagram
 | NFR-14 test missing | Same test as R-83, assert pause state and alert event | QA | Sprint 6 |
 | R-03/R-08/R-09/NFR-05/NFR-09 depend on open decisions | Close O-4 and O-9, then update rows | PO | Before sprint 2 |
 | R-50/R-52/R-53/R-54 blocked by ADR-0003/0004/0009 | Sign off O-1, O-2, O-3 | Human owner | Before sprint 3 |
+| R-42 repair loop and R-56 renderer round trip need the AI/render layer | Wire `validateRewrites` + `compareFidelity` into the run pipeline once O-12 and O-1 are closed | Backend engineer | Sprint 3 |
 
 ## 📍 Maintenance
 

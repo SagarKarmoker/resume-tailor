@@ -52,10 +52,17 @@ gantt
 
 ## 📅 Sprint contents
 
-> 📌 **Live status (2026-12-13):** sprint 1 is partially delivered. Done: app scaffold and
-> boundary lint (US-10), Compose stack (US-11), CI gates (US-12), UI shell (US-14), rate limiter
-> (US-70), structured logging, error envelope, health endpoint. Blocked: US-15 and US-01–US-03 by
-> **O-12** (Prisma has no stable MongoDB adapter). Details in the root `README.md`.
+> 📌 **Live status (2026-12-13):** sprint 1 is partially delivered and sprint 2–4 parser work has
+> been pulled forward, because it is ORM-free and removes the two highest risks (RK-01 DOCX
+> fidelity, RK-04 model fabrication) before the data layer exists.
+>
+> Done: app scaffold and boundary lint (US-10), Compose stack (US-11), CI gates (US-12), UI shell
+> (US-14), rate limiter (US-70), structured logging, error envelope, health endpoint, document
+> model, DOCX/PDF/LaTeX parsers (US-21–US-23), fidelity comparator (US-48), no-fabrication
+> validator (US-44), artifact store (US-24).
+>
+> Blocked: US-15 and US-01–US-03 by **O-12** (Prisma has no stable MongoDB adapter); renderers by
+> O-1/O-2/O-3. Details and evidence in the root `README.md` and `open-decisions.md`.
 
 ### Sprint 1 — Skeleton and identity
 

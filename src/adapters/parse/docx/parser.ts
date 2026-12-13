@@ -17,7 +17,7 @@ import {
 } from "@/adapters/parse/docx/ooxml";
 
 /**
- * DOCX parser (R-11, R-50, R-51).
+ * DOCX parser (R-12, R-50, R-51).
  *
  * Reads OOXML directly instead of flattening through an HTML converter, because the renderer
  * has to write back into the same paragraph and run structure (ADR-0003). Every block keeps a
