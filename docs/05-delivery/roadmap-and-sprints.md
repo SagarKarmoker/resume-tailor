@@ -67,6 +67,11 @@ gantt
 > Accounts and ingest: email + password auth with a session guard (US-01, US-02, US-04, US-05),
 > and the upload path with parse-on-upload, artifact storage and the resume library (US-20, US-26).
 >
+> AI layer: **O-5 closed** — OpenAI-compatible gateway serving `DeepSeek-V4.1-Flash`
+> ([ADR-0011](../03-process/adr/0011-llm-gateway.md)). The LangGraph tailoring graph runs
+> analyze → propose → validate with a two-pass repair loop (US-42–US-44); a live smoke run
+> produced a valid plan in ~4 s. Renderers and run persistence are next.
+>
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).
 

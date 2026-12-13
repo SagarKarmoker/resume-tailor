@@ -1,6 +1,6 @@
 # ADR-0003 — DOCX in-place editing with structural fallback
 
-**Status:** Proposed (needs sign-off — open decision O-1) · **Date:** 2026-12-13 · **Deciders:** Architect, AI Engineer, Backend
+**Status:** Accepted (O-1, default strategy confirmed by the owner 2026-12-13) · **Date:** 2026-12-13 · **Deciders:** Architect, AI Engineer, Backend
 
 ---
 

@@ -20,9 +20,13 @@ const EnvSchema = z.object({
 
   ARTIFACT_DIR: z.string().default("./data/artifacts"),
 
-  LLM_PROVIDER: z.string().default("unconfigured"),
-  LLM_MODEL_ANALYSIS: z.string().default("unconfigured"),
-  LLM_MODEL_REWRITE: z.string().default("unconfigured"),
+  /** `openai-compatible` covers OpenAI, DeepSeek proxies, vLLM, Ollama and similar gateways. */
+  LLM_PROVIDER: z.enum(["openai-compatible", "fake"]).default("openai-compatible"),
+  LLM_BASE_URL: z.url().default("http://localhost:20128/v1"),
+  /** Never logged, never sent to the browser; empty means "not configured yet". */
+  LLM_API_KEY: z.string().default(""),
+  LLM_MODEL_ANALYSIS: z.string().default("DeepSeek-V4.1-Flash"),
+  LLM_MODEL_REWRITE: z.string().default("DeepSeek-V4.1-Flash"),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   LLM_MAX_TOKENS_PER_RUN: z.coerce.number().int().positive().default(40_000),
   MONTHLY_BUDGET_USD: z.coerce.number().nonnegative().default(0),

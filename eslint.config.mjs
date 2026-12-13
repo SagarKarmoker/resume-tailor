@@ -112,7 +112,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["tests/**/*.ts", "**/*.config.ts", "**/*.config.mjs"],
+    files: ["tests/**/*.ts", "scripts/**/*.ts", "**/*.config.ts", "**/*.config.mjs"],
     rules: {
       "no-console": "off",
     },

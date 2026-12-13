@@ -1,6 +1,6 @@
 # ADR-0004 — PDF round-trip via DOCX conversion with disclosed limits
 
-**Status:** Proposed (needs sign-off — open decision O-2) · **Date:** 2026-12-13 · **Deciders:** Architect, Backend, Product Owner
+**Status:** Accepted (O-2) · **Date:** 2026-12-13 · **Deciders:** Architect, Backend, Product Owner
 
 ---
 

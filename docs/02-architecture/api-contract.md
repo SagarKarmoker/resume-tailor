@@ -118,6 +118,7 @@ existing resume and `"duplicate": true`, so the UI can offer reuse instead of do
 | 409 | `QUOTA_EXCEEDED` | Daily run cap reached (`R-81`) |
 | 422 | `PARSE_FAILED` | Resume is not in `PARSED` state |
 | 429 | `LIMIT_EXCEEDED` | More than 10 requests/minute |
+| 502 | `MODEL_OUTPUT_INVALID` | Model produced unusable JSON, or could not pass the fact checks within two repairs |
 | 503 | `MODEL_UNAVAILABLE` | Provider unreachable at start |
 
 Idempotency: the client may send `Idempotency-Key`. Replaying the same key within 10 minutes

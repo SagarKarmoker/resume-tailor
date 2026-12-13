@@ -10,11 +10,11 @@ and the row is closed with a link.
 
 | ID | Question | Blocks | Owner | Status |
 | --- | --- | --- | --- | --- |
-| O-1 | DOCX generation strategy: in-place edit vs template re-render | `R-52`, sprint 2–3 | Human owner | ❓ Open |
-| O-2 | PDF input → PDF output fidelity strategy | `R-53`, `R-56` | Human owner | ❓ Open |
-| O-3 | LaTeX → PDF compilation in scope? TeX Live sidecar or DOM/HTML path | `R-54`, `R-57` | Human owner | ❓ Open |
+| O-1 | DOCX generation strategy: in-place edit vs template re-render | `R-52`, sprint 2–3 | Human owner | ✅ Decided — in-place, [ADR-0003](../03-process/adr/0003-docx-fidelity-strategy.md) |
+| O-2 | PDF input → PDF output fidelity strategy | `R-53`, `R-56` | Human owner | ✅ Decided — re-render + disclosure, [ADR-0004](../03-process/adr/0004-pdf-fidelity-strategy.md) |
+| O-3 | LaTeX → PDF compilation in scope? TeX Live sidecar or DOM/HTML path | `R-54`, `R-57` | Human owner | ✅ Decided — source only, [ADR-0009](../03-process/adr/0009-latex-compilation.md) |
 | O-4 | Email delivery for verification/reset (provider or SMTP relay) | `R-03`, `R-04` | Human owner | ❓ Open |
-| O-5 | Model provider and monthly cost ceiling | `R-41`, `NFR-14` | Human owner | ❓ Open |
+| O-5 | Model provider and monthly cost ceiling | `R-41`, `NFR-14` | Human owner | ✅ Decided — OpenAI-compatible gateway, model `DeepSeek-V4.1-Flash`, [ADR-0011](../03-process/adr/0011-llm-gateway.md) |
 | O-6 | File storage: local volume vs MinIO/S3-compatible | `R-15`, `NFR-08` | Human owner | ❓ Open |
 | O-7 | Sprint 1 start date and sprint count | Roadmap | Human owner | ❓ Open |
 | O-8 | Is JD file upload (DOCX/PDF/TXT) in MVP, or paste-only? | `R-20`, `R-21` | Human owner | ❓ Open |

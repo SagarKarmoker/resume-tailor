@@ -1,6 +1,6 @@
 # ADR-0009 — LaTeX source output first, optional TeX sidecar
 
-**Status:** Proposed (needs sign-off — open decision O-3) · **Date:** 2026-12-13 · **Deciders:** Architect, AI Engineer, DevOps
+**Status:** Accepted (O-3: source output only, `FEATURE_TEX_COMPILE` stays off) · **Date:** 2026-12-13 · **Deciders:** Architect, AI Engineer, DevOps
 
 ---
 

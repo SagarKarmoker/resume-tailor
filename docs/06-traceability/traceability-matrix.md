@@ -60,12 +60,12 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-32 gap ranking | `domain/tailoring/gaps` | TC-AN-01 | US-41 | 3 | ✅ Designed |
 | R-33 persisted analysis | `runs` payload + UI | TC-AN-02 | US-40 | 3 | ✅ Designed |
 | R-34 block citations | change plan contract | TC-AN-02 | US-40 | 3 | ⚠️ Test gap |
-| R-40 run binding | `TailoringRun`, prompt version | TC-GEN-06 | US-42 | 3 | ✅ Designed |
-| R-41 provider adapter | `LlmGateway` + config | contract tests | US-42 | 3 | ✅ Designed |
-| R-42 no fabrication | `validate_claims`, repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | 🟡 Validator implemented; repair loop pending |
-| R-43 rationale | `ChangePlan` entries, diff UI | TC-AN-02 | US-43 | 3 | ✅ Designed |
+| R-40 run binding | prompt version pinned in graph state | TC-GEN-06 | US-42 | 3 | 🟡 Graph side implemented; run persistence pending |
+| R-41 provider adapter | `LlmGateway`, OpenAI-compatible adapter, fake | TC-LLM-01 | US-42 | 3 | ✅ Implemented |
+| R-42 no fabrication | `validateRewrites` inside the graph + repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Implemented |
+| R-43 rationale | `ChangePlan` entries (schema requires rationale) | TC-AN-02 | US-43 | 3 | 🟡 Model side implemented; diff UI pending |
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
-| R-45 token budget | config + budget guard | TC-GEN-05 | US-43 | 3 | ✅ Designed |
+| R-45 token budget | per-call cap, usage counters; run cap pending | TC-GEN-05 | US-43 | 3 | 🟡 Counters implemented; hard cap pending |
 | R-46 idempotent runs | `run_locks` primary key, idempotency key | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock implemented; run pipeline pending |
 | R-50 output format | renderer registry | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | ⚠️ ADR-0003/4 Proposed |
 | R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |

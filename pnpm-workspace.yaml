@@ -9,3 +9,4 @@ minimumReleaseAgeExclude:
   - "@prisma/orm-framework@8.0.0-rc.28"
   - "@prisma/orm-target-mongo@8.0.0-rc.28"
   - "@prisma/orm-toolchain@8.0.0-rc.28"
+  - tsx@4.23.16
