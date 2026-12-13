@@ -72,7 +72,10 @@ gantt
 > analyze → propose → validate with a two-pass repair loop (US-42–US-44); a live smoke run
 > produced a valid plan in ~4 s. The LaTeX renderer (ADR-0009) now applies accepted rewrites
 > line-addressed, keeps the preamble byte-identical and passes the round-trip gate; DOCX in-place
-> and PDF re-render, run persistence and streaming are next.
+> and PDF re-render, run persistence and streaming are next. Runs are now persisted end to end:
+> `POST /api/runs` takes the lock, records the run before the model call, renders, re-parses,
+> stores the version and points the resume at it; the UI reviews each accepted change and offers a
+> checksum-verified download. DOCX in-place and PDF re-render are the remaining renderers.
 >
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).

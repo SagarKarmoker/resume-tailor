@@ -1,0 +1,48 @@
+import { createHash } from "node:crypto";
+
+import { MongoVersionRepository } from "@/adapters/persistence/mongo/run-repository";
+import { getBlobStore } from "@/adapters/blob";
+import { AppError } from "@/lib/errors";
+import { handler } from "@/lib/http";
+import { requireUser } from "@/lib/session";
+
+/**
+ * Download a generated version (R-58, R-63).
+ *
+ * Authorisation is checked before storage is touched, and the checksum stored with the version is
+ * verified on read, so a corrupted artifact surfaces as `ARTIFACT_CORRUPT` instead of being served.
+ */
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export const GET = handler(
+  async (_request, context: { params: Promise<{ id: string }> }, requestId) => {
+    const user = await requireUser();
+    const { id } = await context.params;
+
+    const version = await new MongoVersionRepository().findForUser(user.id, id);
+    if (version === undefined) {
+      throw new AppError("NOT_FOUND", "Version not found");
+    }
+
+    const bytes = await getBlobStore().get(version.blobKey);
+    const checksum = createHash("sha256").update(bytes).digest("hex");
+    if (checksum !== version.sha256) {
+      throw new AppError("ARTIFACT_CORRUPT", "The stored version failed its checksum");
+    }
+
+    const extension = version.format === "latex" ? "tex" : version.format;
+    const filename = `${version.label.replace(/[^\w.\- ]+/g, "_")}.${extension}`;
+
+    return new Response(new Uint8Array(bytes), {
+      status: 200,
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename="${filename}"`,
+        "content-length": String(bytes.byteLength),
+        "x-request-id": requestId,
+        "cache-control": "private, no-store",
+      },
+    });
+  },
+);

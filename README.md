@@ -31,7 +31,8 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Resume upload API and library UI (parse on upload, original stored unchanged) | ✅ 4 integration tests |
 | LLM gateway (OpenAI-compatible) and LangGraph tailoring graph with repair loop | ✅ 6 tests + live smoke |
 | LaTeX renderer with line-addressed edits and round-trip gate | ✅ 6 tests |
-| DOCX/PDF renderers, run persistence, SSE progress and downloads | ⏭️ next |
+| Run persistence, accepted-change review and version download (LaTeX) | ✅ live end-to-end |
+| DOCX/PDF renderers, SSE progress and side-by-side diff | ⏭️ next |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained

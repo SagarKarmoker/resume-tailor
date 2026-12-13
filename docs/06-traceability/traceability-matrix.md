@@ -60,26 +60,26 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-32 gap ranking | `domain/tailoring/gaps` | TC-AN-01 | US-41 | 3 | ✅ Designed |
 | R-33 persisted analysis | `runs` payload + UI | TC-AN-02 | US-40 | 3 | ✅ Designed |
 | R-34 block citations | change plan contract | TC-AN-02 | US-40 | 3 | ⚠️ Test gap |
-| R-40 run binding | prompt version pinned in graph state | TC-GEN-06 | US-42 | 3 | 🟡 Graph side implemented; run persistence pending |
+| R-40 run binding | `TailoringRun`, model + prompt version recorded | TC-GEN-06, TC-INT-07 | US-42 | 3 | ✅ Implemented |
 | R-41 provider adapter | `LlmGateway`, OpenAI-compatible adapter, fake | TC-LLM-01 | US-42 | 3 | ✅ Implemented |
 | R-42 no fabrication | `validateRewrites` inside the graph + repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Implemented |
 | R-43 rationale | `ChangePlan` entries (schema requires rationale) | TC-AN-02 | US-43 | 3 | 🟡 Model side implemented; diff UI pending |
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
 | R-45 token budget | per-call cap, usage counters; run cap pending | TC-GEN-05 | US-43 | 3 | 🟡 Counters implemented; hard cap pending |
-| R-46 idempotent runs | `run_locks` primary key, idempotency key | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock implemented; run pipeline pending |
-| R-50 output format | `DocumentRenderer` port; LaTeX adapter landed | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | 🟡 LaTeX implemented; DOCX/PDF next |
+| R-46 idempotent runs | `run_locks` primary key; idempotency key pending | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock enforced; `Idempotency-Key` replay pending |
+| R-50 output format | `DocumentRenderer` port + registry; LaTeX adapter landed | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | 🟡 LaTeX implemented; DOCX/PDF next |
 | R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
 | R-52 DOCX fidelity | DOCX renderer | TC-DOCX-01, TC-DOCX-02 | US-45 | 4 | ⚠️ Blocked by O-1 |
 | R-53 PDF fidelity | PDF renderer + disclosure | TC-PDF-01 | US-47 | 4 | ⚠️ Blocked by O-2 |
 | R-54 LaTeX preamble | `LatexRenderer`, line-addressed edits | TC-TEX-01 | US-46 | 4 | ✅ Implemented |
 | R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
-| R-56 round trip | `renderValidated`, `compareFidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | 🟡 Implemented for LaTeX; DOCX/PDF pending |
+| R-56 round trip | `renderValidated` in the run path | TC-DOCX-01, TC-DOCX-03, TC-VER-01, TC-INT-07 | US-48 | 4 | 🟡 Proven for LaTeX; DOCX/PDF pending |
 | R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
-| R-58 preview | results UI, source download | TC-VER-01 | US-51 | 5 | ✅ Designed |
-| R-60 diff view | diff service + UI | TC-VER-02 | US-49 | 4 | ✅ Designed |
+| R-58 preview | accepted-changes list, version download route | TC-VER-01, TC-INT-08 | US-51 | 5 | 🟡 List and download implemented; inline preview pending |
+| R-60 diff view | change list with rationale per block | TC-VER-02 | US-49 | 4 | 🟡 Change list implemented; side-by-side diff pending |
 | R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-62 regenerate | `/api/runs` with instructions | TC-GEN-06 (variant) | US-52 | 5 | ✅ Designed |
-| R-63 restore original | source download route | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-63 restore original | immutable original artifact retained | TC-VER-02, TC-INT-06 | US-50 | 5 | 🟡 Original retained and immutable; download route pending |
 | R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-70 thread scope | `ChatThread`, `/api/threads` | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
 | R-71 context | `assemble_context` | TC-CHAT-03 | US-62 | 5 | ✅ Designed |
@@ -92,7 +92,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-81 daily cap | `UsageDaily`, limiter | TC-LIM-02 | US-71 | 5 | ✅ Designed |
 | R-82 usage panel | `/api/me`, UI panel | TC-LIM-02 | US-71 | 5 | ✅ Designed |
 | R-83 cost guard | budget service + alert | — | US-72 | 6 | ⚠️ Test gap |
-| R-84 single active run | `activeRunKey` | TC-LIM-03 | US-42 | 3 | ✅ Designed |
+| R-84 single active run | `run_locks._id` primary key | TC-LIM-03, TC-INT-09 | US-42 | 3 | ✅ Implemented |
 | R-85 health | `/api/health` | TC-HEALTH-01 | US-73 | 6 | ✅ Designed |
 
 ## ⚙️ Non-functional traceability

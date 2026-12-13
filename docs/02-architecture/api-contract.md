@@ -124,6 +124,11 @@ existing resume and `"duplicate": true`, so the UI can offer reuse instead of do
 Idempotency: the client may send `Idempotency-Key`. Replaying the same key within 10 minutes
 returns the original run instead of a second one.
 
+> 📌 **As built (2026-12-13):** `POST /api/runs` is synchronous — it returns the completed run, the
+> version record and the accepted changes in one response, and respects the 10 req/min AI limit.
+> The run lock, run/version persistence and the round-trip gate are in place; SSE progress,
+> `Idempotency-Key` replay and `GET /api/runs/:id` are the next increment.
+
 ## 📡 Streaming events
 
 Both `/runs/{id}/events` and `/threads/{id}/messages` use the same envelope:

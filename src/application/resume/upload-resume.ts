@@ -37,10 +37,12 @@ export async function uploadResume(
   const id = newObjectIdHex();
   const key = `u/${input.userId}/r/${id}/source.${validated.extension}`;
 
+  // Parsers may transfer the buffer they are given (pdf.js does), so they get a copy: the
+  // original bytes are the artifact and must survive the parse unchanged.
   const parsed = await deps.parse({
     filename: validated.filename,
     mimeType: input.mimeType,
-    bytes: input.bytes,
+    bytes: input.bytes.slice(),
   });
 
   const blob = await deps.blobStore.put(key, input.bytes, {
