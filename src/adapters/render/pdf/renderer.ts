@@ -34,7 +34,6 @@ const DEFAULT_PAGE_WIDTH = 595; // A4, pt (fallback when the source size is unre
 const DEFAULT_PAGE_HEIGHT = 842;
 const FALLBACK_MARGIN = 50;
 const FALLBACK_BODY_SIZE = 11;
-const GAP_AFTER_SECTION = 10;
 /** Near-black ink for all drawn text (colours are not recovered from PDF text items). */
 const INK = rgb(0.07, 0.07, 0.07);
 
