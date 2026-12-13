@@ -5,3 +5,7 @@ test-results
 playwright-report
 pnpm-lock.yaml
 *.md
+
+migrations/
+prisma/schema.json
+prisma/schema.d.ts

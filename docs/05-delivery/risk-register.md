@@ -28,7 +28,7 @@ Scoring: probability and impact 1–5 each; score = probability × impact.
 | RK-14 | Scope creep (payments, OAuth, cover letters) dilutes the MVP | Product | 3 | 3 | 9 | Avoid | Out-of-scope list in vision; change needs a swap or deferral | Product Owner | New epic appears mid-sprint |
 | RK-15 | Outputs are perceived as generic, hurting adoption | Product | 3 | 4 | 12 | Mitigate | Requirement-linked rationales, diff view, chat iteration, spot-check rubric | Product Owner | M-5 regeneration > 30% |
 | RK-16 | Model quality varies across providers or versions without warning | Tech | 3 | 3 | 9 | Mitigate | Pinned models per prompt version, evaluation corpus per release, canary comparison before switching | AI Engineer | Evaluation score drop > 10% |
-| RK-17 | Data layer cannot be built on a stable ORM: Prisma 7 has no MongoDB adapter, Prisma 8 is a release candidate | Tech/schedule | 5 | 4 | **20** | Mitigate | Recorded as O-12 with options A–D; persistence stays behind repository ports so the choice does not leak into services; no data layer written until decided | Architect | Any persistence story starting before O-12 closes |
+| RK-17 | Prisma 8 release candidate changes API/CLI behaviour or blocks a release | Tech/schedule | 3 | 3 | 9 | Mitigate | O-12 decided for option A ([ADR-0010](../03-process/adr/0010-prisma8-mongodb.md)): exact pins, committed contract + artifacts, `db update` as a deploy step, full integration suite in CI, re-verification each sprint; fallback to the native driver behind the same ports | Backend | Any RC release blocked by a Prisma defect, or two upgrade attempts failing |
 
 ## 🎯 Top-risk map
 
@@ -47,7 +47,6 @@ quadrantChart
     quadrant-2 Plan and monitor
     quadrant-3 Accept
     quadrant-4 Watch
-    RK-17 ORM blocker: [0.95, 0.8]
     RK-01 DOCX fidelity: [0.88, 0.95]
     RK-12 Decision delay: [0.85, 0.85]
     RK-02 PDF fidelity: [0.8, 0.8]
@@ -70,7 +69,7 @@ quadrantChart
 
 | Band | Risks | Handling |
 | --- | --- | --- |
-| Critical (≥ 15) | RK-01, RK-02, RK-04, RK-12, RK-17 | Named mitigation, dated action, reviewed every sprint |
+| Critical (≥ 15) | RK-01, RK-02, RK-04, RK-12 | Named mitigation, dated action, reviewed every sprint |
 | High (11–14) | RK-05, RK-06, RK-08, RK-09, RK-13, RK-15 | Weekly review, trigger conditions defined |
 | Moderate (8–10) | RK-03, RK-07, RK-10, RK-11, RK-14, RK-16 | Monitor, act if triggered |
 

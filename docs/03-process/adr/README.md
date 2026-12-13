@@ -21,6 +21,7 @@ to change later. A decision is implemented only after its status is `Accepted`. 
 | [0007](0007-better-auth-email-password.md) | better-auth with email/password only | Accepted | O-4 |
 | [0008](0008-artifact-storage.md) | Artifacts behind a `BlobStore` port on a local volume | Proposed | O-6 |
 | [0009](0009-latex-compilation.md) | LaTeX source output first, optional TeX sidecar | Proposed | O-3 |
+| [0010](0010-prisma8-mongodb.md) | MongoDB persistence on Prisma 8 (release candidate) | Accepted | O-12 |
 
 ## ✍️ Writing a new ADR
 

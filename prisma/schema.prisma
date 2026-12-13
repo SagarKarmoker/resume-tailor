@@ -1,0 +1,132 @@
+// use prisma-8
+
+// Data contract for the Resume Modifier application collections (ADR-0010).
+//
+// The better-auth collections (`user`, `session`, `account`, `verification`) are deliberately
+// absent: Prisma 8 writes a strict JSON Schema validator (`additionalProperties: false`) on
+// every modelled collection, and the auth library owns those documents. They are accessed
+// through the native driver instead (docs/02-architecture/data-model.md).
+
+model Resume {
+  id               ObjectId  @id @map("_id")
+  userId           ObjectId
+  label            String
+  format           String
+  fidelity         String
+  status           String
+  sourceKey        String
+  sourceSha256     String
+  sourceBytes      Int
+  sourceFilename   String
+  sourceMimeType   String
+  sectionCount     Int
+  blockCount       Int
+  currentVersionId ObjectId?
+  createdAt        DateTime
+  updatedAt        DateTime
+  deletedAt        DateTime?
+
+  @@index([userId, updatedAt])
+  @@index([status])
+  @@map("resumes")
+}
+
+model ResumeVersion {
+  id        ObjectId  @id @map("_id")
+  resumeId  ObjectId
+  userId    ObjectId
+  runId     ObjectId?
+  label     String
+  format    String
+  fidelity  String
+  blobKey   String
+  sha256    String
+  bytes     Int
+  createdAt DateTime
+
+  @@index([resumeId, createdAt])
+  @@index([userId])
+  @@map("resume_versions")
+}
+
+model TailoringRun {
+  id             ObjectId  @id @map("_id")
+  resumeId       ObjectId
+  userId         ObjectId
+  status         String
+  jobTitle       String?
+  company        String?
+  jobDescription String
+  model          String
+  promptVersion  String
+  attempts       Int
+  tokensIn       Int
+  tokensOut      Int
+  costUsd        Float
+  repairPasses   Int
+  errorCode      String?
+  errorMessage   String?
+  versionId      ObjectId?
+  createdAt      DateTime
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  @@index([resumeId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("tailoring_runs")
+}
+
+// One document per active run. `_id` is `${resumeId}:active`, so a second concurrent run
+// fails on the primary key instead of needing a partial unique index (O-12 decision).
+model RunLock {
+  id        String   @id @map("_id")
+  resumeId  ObjectId
+  runId     ObjectId
+  createdAt DateTime
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("run_locks")
+}
+
+model Thread {
+  id        ObjectId  @id @map("_id")
+  resumeId  ObjectId
+  userId    ObjectId
+  title     String
+  createdAt DateTime
+  updatedAt DateTime
+
+  @@index([resumeId, updatedAt])
+  @@map("threads")
+}
+
+model ChatMessage {
+  id        ObjectId  @id @map("_id")
+  threadId  ObjectId
+  userId    ObjectId
+  role      String
+  content   String
+  runId     ObjectId?
+  createdAt DateTime
+
+  @@index([threadId, createdAt])
+  @@map("chat_messages")
+}
+
+model UsageDaily {
+  id         ObjectId @id @map("_id")
+  userId     ObjectId
+  day        String
+  uploads    Int
+  runs       Int
+  aiRequests Int
+  tokensIn   Int
+  tokensOut  Int
+  costUsd    Float
+  updatedAt  DateTime
+
+  @@unique([userId, day])
+  @@map("usage_daily")
+}

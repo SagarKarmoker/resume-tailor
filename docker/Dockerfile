@@ -19,6 +19,15 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY . .
 RUN pnpm build
 
+# ---------- contract / migration tools ----------
+# Deployed as a one-shot service: applies the committed contract to MongoDB, then exits.
+FROM deps AS migrator
+ENV NODE_ENV=development
+COPY package.json pnpm-workspace.yaml ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+CMD ["pnpm", "db:update"]
+
 # ---------- runtime ----------
 FROM base AS runner
 ENV NODE_ENV=production

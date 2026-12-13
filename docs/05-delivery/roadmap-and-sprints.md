@@ -61,8 +61,11 @@ gantt
 > model, DOCX/PDF/LaTeX parsers (US-21–US-23), fidelity comparator (US-48), no-fabrication
 > validator (US-44), artifact store (US-24).
 >
-> Blocked: US-15 and US-01–US-03 by **O-12** (Prisma has no stable MongoDB adapter); renderers by
-> O-1/O-2/O-3. Details and evidence in the root `README.md` and `open-decisions.md`.
+> Persistence: **O-12 closed** — Prisma 8 RC + MongoDB ([ADR-0010](../03-process/adr/0010-prisma8-mongodb.md)).
+> The contract, repositories, run lock and integration suite are in place (US-15, US-24, US-46 lock).
+>
+> Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
+> retention purge (O-9), chat-applied versions (O-10).
 
 ### Sprint 1 — Skeleton and identity
 

@@ -1,2 +1,11 @@
+allowBuilds:
+  esbuild: true
 minimumReleaseAgeExclude:
   - unpdf@3.1.0
+  - prisma@8.0.0-rc.43
+  - "@prisma/cli-engine@0.10.4"
+  - "@prisma/orm-mongo@8.0.0-rc.28"
+  - "@prisma/orm-family-mongo@8.0.0-rc.28"
+  - "@prisma/orm-framework@8.0.0-rc.28"
+  - "@prisma/orm-target-mongo@8.0.0-rc.28"
+  - "@prisma/orm-toolchain@8.0.0-rc.28"

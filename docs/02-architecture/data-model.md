@@ -6,16 +6,25 @@ _Resume Modifier · Version 0.1 · 2026-12-13 · Owner: Solution Architect (agen
 
 ## 💾 Storage choice and MongoDB specifics
 
-Prisma's MongoDB connector is used because the stack specifies MongoDB. Two constraints shape
-this model[^1]:
+Prisma 8 with MongoDB, decided in [ADR-0010](../03-process/adr/0010-prisma8-mongodb.md). Four
+properties of that combination shape this model:
 
-- **No SQL migrations.** Schema changes are applied with `prisma db push`; destructive changes
-  require a written migration note and a backup before deploy.
-- **Relations are emulated by Prisma Client, not enforced by the server.** Referenced IDs are
-  plain strings; application code must handle orphaned references. A nightly integrity job
-  reports them.
-- **Transactions require a replica set.** Compose starts MongoDB with
-  `--replSet rs0` and single-node initiation so `prisma.$transaction` is available (NFR-16).
+- **Contract, not schema.** `prisma/schema.prisma` is compiled to `schema.json` + `schema.d.ts`
+  by `prisma contract emit`; those artifacts are committed. There is no generated client and no
+  SQL migration folder.
+- **Schema application is a contract diff.** `prisma db update` creates collections, indexes and
+  validators and signs the database with the contract hash, which is how drift is detected. It is
+  an explicit deploy step, never something the app does at boot.
+- **Validators are strict.** Every modelled collection gets a JSON Schema validator with
+  `additionalProperties: false` and `validationAction: "error"`, so a contract change that adds a
+  required field invalidates existing documents until they are backfilled, and unmodelled fields
+  are rejected outright.
+- **better-auth collections are not modelled.** `user`, `session`, `account` and `verification`
+  are written by the auth library through the native driver; modelling them would put a validator
+  in the library's way. The auth story owns their indexes, created alongside the better-auth setup.
+- **Transactions require a replica set and the driver.** Compose starts MongoDB with
+  `--replSet rs0` and initiates it; the Prisma 8 Mongo facade exposes no `db.transaction`, so
+  multi-document work uses `withTransaction` on the client the adapter owns (NFR-16).
 
 ## 📊 Identity collections (better-auth)
 
@@ -79,6 +88,7 @@ erDiagram
     USER ||..o{ CHATTHREAD : "opens"
     RESUME ||..o{ CHATTHREAD : "is discussed in"
     CHATTHREAD ||..o{ CHATMESSAGE : "contains"
+    RESUME ||..o| RUNLOCK : "guards one active run"
 
     RESUME {
         string id PK "🔑 ObjectId"
@@ -110,10 +120,16 @@ erDiagram
         string status "📊 RUNNING SUCCEEDED FAILED CANCELLED"
         string promptVersion "🏷️ pipeline version"
         json modelConfig "⚙️ provider and models"
-        string activeRunKey UK "🔒 nullable run lock"
+        string errorCode "⚠️ failure code"
         int tokenIn "📊 input tokens"
         int tokenOut "📊 output tokens"
         decimal costUsd "💰 run cost"
+    }
+
+    RUNLOCK {
+        string id PK "🔒 _id = <resumeId>:active"
+        string runId FK "🔗 run holding the lock"
+        datetime expiresAt "⏱️ stale-lock expiry"
     }
 
     RESUMEVERSION {
@@ -147,141 +163,86 @@ erDiagram
     }
 ```
 
-## ⚙️ Prisma schema (abridged)
+## ⚙️ Data contract (implemented subset)
+
+The contract currently models the collections the MVP writes. Identity collections are absent by
+design (see above); later sprints add `job_descriptions`, `llm_calls` and `audit_events` to the
+same file, which means one `prisma db update` per change.
 
 ```prisma
-// prisma/schema.prisma
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "mongodb"
-  url      = env("DATABASE_URL")
-}
-
-// ---- better-auth ----
-model User {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  name          String?
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  resumes       Resume[]
-  jobDescriptions JobDescription[]
-  runs          TailoringRun[]
-  versions      ResumeVersion[]
-  threads       ChatThread[]
-
-  @@map("user")
-}
-
-model Session {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  token     String   @unique
-  userId    String   @db.ObjectId
-  expiresAt DateTime
-  ipAddress String?
-  userAgent String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("session")
-}
-
-model Account {
-  id         String  @id @default(auto()) @map("_id") @db.ObjectId
-  userId     String  @db.ObjectId
-  providerId String
-  accountId  String
-  password   String?
-  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([providerId, accountId])
-  @@index([userId])
-  @@map("account")
-}
-
-model Verification {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  identifier String
-  value      String
-  expiresAt  DateTime
-  userId     String?  @db.ObjectId
-  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([identifier])
-  @@map("verification")
-}
-
-// ---- application ----
-enum ResumeFormat { DOCX PDF LATEX }
-enum ParseStatus { PENDING PARSED FAILED }
-enum FidelityClass { HIGH MEDIUM LOW }
-enum RunStatus { RUNNING SUCCEEDED FAILED CANCELLED }
-enum ValidationStatus { VALID INVALID UNCHECKED }
-enum MessageRole { USER ASSISTANT }
-enum MessageStatus { COMPLETE INCOMPLETE FAILED }
-
+// prisma/schema.prisma — abridged
 model Resume {
-  id             String        @id @default(auto()) @map("_id") @db.ObjectId
-  userId         String        @db.ObjectId
-  label          String
-  sourceFormat   ResumeFormat
-  sha256         String
-  sizeBytes      Int
-  pageCount      Int?
-  storageKey     String
-  parseStatus    ParseStatus   @default(PENDING)
-  parseWarnings  String[]
-  parserVersion  String
-  fidelityClass  FidelityClass @default(MEDIUM)
-  parsed         Json
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  deletedAt      DateTime?
+  id               ObjectId  @id @map("_id")
+  userId           ObjectId
+  label            String
+  format           String    // docx | pdf | latex
+  fidelity         String    // high | medium | low
+  status           String    // uploaded | parsed | ready | parse_failed | archived
+  sourceKey        String    // blob key of the immutable original
+  sourceSha256     String
+  sourceBytes      Int
+  sourceFilename   String
+  sourceMimeType   String
+  sectionCount     Int
+  blockCount       Int
+  currentVersionId ObjectId?
+  createdAt        DateTime
+  updatedAt        DateTime
+  deletedAt        DateTime?
+  @@index([userId, updatedAt])
+  @@index([status])
+  @@map("resumes")
+}
 
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  runs           TailoringRun[]
-  versions       ResumeVersion[]
-  threads        ChatThread[]
+model ResumeVersion {
+  id        ObjectId  @id @map("_id")
+  resumeId  ObjectId
+  userId    ObjectId
+  runId     ObjectId?
+  label     String
+  format    String
+  fidelity  String
+  blobKey   String
+  sha256    String
+  bytes     Int
+  createdAt DateTime
+  @@index([resumeId, createdAt])
+  @@map("resume_versions")
+}
 
-  @@unique([userId, sha256])
-  @@index([userId, createdAt(sort: Desc)])
-  @@map("resume")
+model RunLock {
+  id        String   @id @map("_id")   // `${resumeId}:active`
+  resumeId  ObjectId
+  runId     ObjectId
+  createdAt DateTime
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@map("run_locks")
 }
 ```
 
-> 📌 The generator block follows the pinned Prisma major. Prisma 7 also ships the newer
-> `prisma-client` generator; use whichever the pinned version documents and keep the output
-> path inside `src/generated/` so the client is not committed.
+Also modelled: `tailoring_runs`, `threads`, `chat_messages`, `usage_daily`
+(`@@unique([userId, day])`).
 
-Remaining models follow the same pattern: `JobDescription` (`rawText`, `requirements Json`,
-`requirementVersion`), `TailoringRun` (`status`, `activeRunKey String? @unique` sparse lock,
-`modelConfig Json`, `promptVersion`, token and cost counters), `ResumeVersion`
-(`validationStatus`, `fidelityReport Json`, `diffSummary Json`, `storageKey`),
-`ChatThread` (`lastMessageAt`), `ChatMessage` (`role`, `status`, token counters),
-`LlmCall`, `AuditEvent`, `UsageDaily`.
+> 📌 The contract is committed as `prisma/schema.json` and `prisma/schema.d.ts`; `predev` and
+> `prebuild` re-emit them so they cannot drift from the source. Field names are the API the
+> services see; repository methods translate `ObjectId` to hex strings at the boundary.
 
 ## 🔍 Indexes and access patterns
 
 | Access pattern | Index | Notes |
 | --- | --- | --- |
 | Sign-in by email | `user.email` unique | Case-normalised before write |
-| Resume list (newest first) | `resume(userId, createdAt desc)` | Primary list query |
-| Duplicate upload detection | `resume(userId, sha256)` unique | Enables reuse flow (US-20) |
-| Resume detail | `resume._id` | Always filtered by `userId` too |
+| Resume list (newest first) | `resumes(userId, updatedAt desc)` | Primary list query, `deletedAt` filtered |
+| Duplicate upload detection | `resumes(userId, sourceSha256)` — planned | Reuse flow (US-20); add when the flow lands |
+| Resume detail | `resumes._id` | Always filtered by `userId` too |
 | JD list | `jobdescription(userId, createdAt desc)` | — |
-| Run list per resume | `tailoringrun(resumeId, startedAt desc)` | — |
-| Active run per user | `tailoringrun.activeRunKey` partial unique index | Set while `RUNNING`, nulled on finish |
-| Version history | `resumeversion(resumeId, createdAt desc)` | Download picker |
+| Run list per resume | `tailoring_runs(resumeId, createdAt desc)` | — |
+| Active run per resume | `run_locks._id = "<resumeId>:active"` | Primary-key uniqueness; TTL via `expiresAt` and `RunLockRepository.purgeExpired` |
+| Version history | `resume_versions(resumeId, createdAt desc)` | Download picker |
 | Thread list | `chatthread(userId, lastMessageAt desc)` | Sidebar ordering |
 | Thread messages | `chatmessage(threadId, createdAt asc)` | Pagination by cursor |
-| Cost reporting | `llmcall(runId)` and `usagedaily(userId, date)` | M-8, NFR-14 |
+| Cost reporting | `usage_daily(userId, day)` unique | M-8, NFR-14 |
 | Audit trail | `auditevent(createdAt desc)` + `auditevent(userId)` | Ops and deletion evidence |
 
 `sessions` are also indexed on `expiresAt` so an expiry sweep can run as a scheduled job.
@@ -324,20 +285,19 @@ stateDiagram-v2
     Rejected --> [*]: 🏁 No record created
 ```
 
-`activeRunKey = hash(userId + resumeId + jdId + promptVersion)` while `RUNNING`; it is nulled
-in the same transaction that writes the terminal status. This gives R-84 and R-46 without a
-second locking system, with Redis used only for the short-lived request lock.
+A run takes the lock by inserting a document whose `_id` is `<resumeId>:active`; the primary key
+is the mutex, so a second concurrent request for the same resume fails with a duplicate-key error
+that the adapter maps to `RUN_CONFLICT`. The lock carries `expiresAt` and is deleted in the same
+step that writes the terminal status, so a crashed process leaves a lock that expires and is
+purged by `RunLockRepository.purgeExpired` before the next acquisition.
 
-The uniqueness is enforced by a **partial** unique index created by a maintenance script, not by
-Prisma's `@unique` (MongoDB would refuse more than one document with a null value):
+This gives R-46 without a partial unique index (which the contract cannot express and MongoDB
+would refuse for multiple null values), and Redis remains only the short-lived request limiter.
 
-```js
-// scripts/ensure-indexes.js — run after every `prisma db push`
-db.tailoringrun.createIndex(
-  { activeRunKey: 1 },
-  { unique: true, partialFilterExpression: { activeRunKey: { $type: "string" } } },
-);
-```
+> 📌 This ERD is the target model. The contract implemented today covers `resumes`,
+> `resume_versions`, `tailoring_runs`, `run_locks`, `threads`, `chat_messages` and `usage_daily`;
+> `job_descriptions`, `llm_calls` and `audit_events` are added by the sprints that need them, each
+> with a `prisma db update`.
 
 ## 🗂️ Retention and deletion
 

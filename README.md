@@ -25,33 +25,41 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Document model, DOCX/PDF/LaTeX parsers, parser registry | ✅ 54 unit tests |
 | Round-trip fidelity comparator and no-fabrication validator | ✅ 54 unit tests |
 | Artifact store (checksum, atomic write, traversal guard) | ✅ |
-| Accounts, session, persistence, uploads | ⛔ blocked — see below |
+| Prisma 8 data contract, `db update`, Mongo repositories, run lock | ✅ 5 integration tests |
+| Health probe with database + storage checks | ✅ |
+| Accounts, session, upload routes, AI pipeline | ⏭️ next |
 
-> ⚠️ **Blocking decision.** MongoDB support is not available on the stable Prisma line: Prisma 7
-> requires a driver adapter and no MongoDB adapter is published for it, while MongoDB support is
-> only in the Prisma 8 release candidate (`@prisma/orm-mongo`). The data layer, auth persistence and
-> uploads are therefore not written. Options and evidence are recorded in
-> [`docs/00-vision/open-decisions.md`](docs/00-vision/open-decisions.md) as **O-12**.
+> 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
+> [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained
+> by exact version pins, a committed contract re-emitted in `predev`/`prebuild`, `prisma db update`
+> as an explicit deploy step, and a re-verification task each sprint. Auth collections stay outside
+> the contract because Prisma 8 puts a strict validator on every modelled collection.
 
 ## 🚀 Quick start
 
 ```bash
 # 1. Environment
-cp .env.example .env.local       # local placeholders, never real secrets
+cp .env.example .env             # local placeholders, never real secrets
 
 # 2. Dependencies and checks
 pnpm install
 pnpm verify                      # typecheck + lint + unit tests
 
-# 3. Run the app (memory rate limiter, no database needed yet)
+# 3. Database: MongoDB 8 must run as a replica set (transactions + run locks)
+docker run -d --name jh-mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+docker exec jh-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+pnpm db:update                   # apply the data contract (collections, indexes, validators)
+
+# 4. Run the app
 pnpm dev                         # http://localhost:3000
 
-# 4. Full stack with MongoDB, Redis and Caddy
-cp .env.example .env
+# 5. Or the full stack: MongoDB, Redis, Caddy, and contract application
 docker compose -f docker/compose.yml up --build
+docker compose -f docker/compose.yml --profile tools run --rm migrate
 ```
 
 `/api/health` returns `{ status, checks, uptimeSeconds }` and never exposes connection strings.
+`checks.database` and `checks.storage` are included once the persistence layer is wired.
 
 ## 🧰 Scripts
 
@@ -63,6 +71,9 @@ docker compose -f docker/compose.yml up --build
 | `pnpm lint` | ESLint, including module-boundary rules |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm test:unit` | Vitest unit suite |
+| `pnpm test:integration` | Persistence tests against a real MongoDB (needs `TEST_DATABASE_URL`) |
+| `pnpm prisma:emit` | Re-emit `prisma/schema.json` + `schema.d.ts` from the contract |
+| `pnpm db:update` / `pnpm db:status` | Apply the contract; show the signed contract hash |
 | `pnpm test:e2e` / `pnpm test:smoke` | Playwright journeys and smoke subset |
 | `pnpm verify` | The three gates that must pass before a PR |
 
@@ -71,13 +82,14 @@ docker compose -f docker/compose.yml up --build
 ```text
 src/
 ├── app/          # App Router: pages, route handlers (thin)
-├── domain/       # pure rules: document model, fidelity, no-fabrication
+├── domain/       # pure rules: document model, fidelity, no-fabrication, resume aggregate
 ├── application/  # use cases, orchestrating ports
-├── ports/        # interfaces (rate limiter, parser, blob store)
-├── adapters/     # implementations (Redis, OOXML, unpdf, LaTeX, filesystem)
+├── ports/        # interfaces (rate limiter, parser, blob store, repositories)
+├── adapters/     # implementations (Redis, OOXML, unpdf, LaTeX, filesystem, Prisma 8)
 ├── pipelines/    # LangGraph graphs and nodes
 └── lib/          # env, errors, http edge, logger, utils
-docker/           # Dockerfile, compose stack, Caddyfile
+prisma/           # data contract + emitted schema.json / schema.d.ts (committed)
+docker/           # Dockerfile (incl. migrator stage), compose stack, Caddyfile
 tests/            # unit, integration, e2e, fixtures
 docs/             # SDLC documentation set
 ```

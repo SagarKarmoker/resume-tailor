@@ -40,13 +40,13 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-08 deletion | purge job, `DELETE /api/me` | TC-AUTH-06 | US-05 | 6 | ⚠️ Retention O-9 |
 | R-09 session revocation | session repository, password hook | TC-AUTH-04 | US-04 | 5 | ✅ Designed |
 | R-10 upload | `/api/resumes`, manifest validation | TC-UP-01, TC-UP-02 | US-20 | 2 | ✅ Designed |
-| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload wiring blocked by O-12 |
+| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload route pending |
 | R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Implemented |
 | R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Implemented |
 | R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Implemented |
-| R-15 resume record | `Resume` model, status machine | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
+| R-15 resume record | `Resume` model, status machine | TC-PARSE-05, TC-INT-01 | US-21 | 2 | ✅ Implemented |
 | R-16 hostile files | manifest validation, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Designed |
-| R-17 resume library | `/api/resumes` CRUD, UI list | TC-UP-03 | US-26 | 3 | ✅ Designed |
+| R-17 resume library | `/api/resumes` CRUD, UI list | TC-UP-03, TC-INT-03 | US-26 | 3 | 🟡 Repository implemented; route and UI pending |
 | R-18 parse sandbox | timeout + memory caps | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
 | R-19 quotas | quota service, `UsageDaily` | TC-UP-02 (variant) | US-26 | 3 | ⚠️ Test gap |
 | R-20 JD paste | `/api/job-descriptions` | TC-JD-01 | US-30 | 2 | ✅ Designed |
@@ -66,7 +66,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-43 rationale | `ChangePlan` entries, diff UI | TC-AN-02 | US-43 | 3 | ✅ Designed |
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
 | R-45 token budget | config + budget guard | TC-GEN-05 | US-43 | 3 | ✅ Designed |
-| R-46 idempotent runs | `activeRunKey`, idempotency key | TC-GEN-06, TC-LIM-03 | US-42 | 3 | ✅ Designed |
+| R-46 idempotent runs | `run_locks` primary key, idempotency key | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock implemented; run pipeline pending |
 | R-50 output format | renderer registry | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | ⚠️ ADR-0003/4 Proposed |
 | R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
 | R-52 DOCX fidelity | DOCX renderer | TC-DOCX-01, TC-DOCX-02 | US-45 | 4 | ⚠️ Blocked by O-1 |
@@ -191,6 +191,7 @@ requirementDiagram
 | R-83 cost guard untested | Add fake-clock budget test: 80% warning, 100% pause | QA | Sprint 6 |
 | NFR-14 test missing | Same test as R-83, assert pause state and alert event | QA | Sprint 6 |
 | R-03/R-08/R-09/NFR-05/NFR-09 depend on open decisions | Close O-4 and O-9, then update rows | PO | Before sprint 2 |
+| O-12 closed (Prisma 8 RC) | Follow ADR-0010: re-verify the RC each sprint, add contract-hash to health | Backend | Rolling |
 | R-50/R-52/R-53/R-54 blocked by ADR-0003/0004/0009 | Sign off O-1, O-2, O-3 | Human owner | Before sprint 3 |
 | R-42 repair loop and R-56 renderer round trip need the AI/render layer | Wire `validateRewrites` + `compareFidelity` into the run pipeline once O-12 and O-1 are closed | Backend engineer | Sprint 3 |
 

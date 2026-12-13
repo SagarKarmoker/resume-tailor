@@ -22,7 +22,7 @@ location with encryption enabled, `env_file` with mode `600`, and an off-box bac
 2. **Backup:** trigger a database and artifact snapshot if the release includes a schema or index change.
 3. **Build:** workflow builds the `web` image, tags `sha-<short>` and `vX.Y.Z`, pushes to GHCR.
 4. **Pull:** `docker compose pull web`.
-5. **Migrate:** run `prisma db push` in the new container before switching traffic; capture output.
+5. **Apply the contract:** run `pnpm db:update` (or the `migrate` Compose service) before switching traffic, and capture the printed contract hash. The contract is state-based: the command diffs the committed contract against the live database, creates collections, indexes and validators, and signs the database. A destructive diff stops and requires consent flags (`--delete`, `--rename`), so a surprising prompt is a release blocker, not a click-through.
 6. **Switch:** `docker compose up -d --no-deps web`.
 7. **Health:** poll `GET /api/health` until `status: ok` (60 s, 10 attempts).
 8. **Smoke:** run the smoke suite — health, sign-in fixture, upload fixture, download, chat ping.
@@ -32,7 +32,7 @@ location with encryption enabled, `env_file` with mode `600`, and an off-box bac
 ```bash
 # Deploy steps, executed by .github/workflows/deploy.yml over SSH
 docker compose pull web
-docker compose run --rm web pnpm prisma db push
+docker compose --profile tools run --rm migrate
 docker compose up -d --no-deps web
 for i in $(seq 1 10); do curl -fsS https://app.example.com/api/health && break; sleep 6; done
 docker compose exec -T web pnpm test:smoke
@@ -42,6 +42,7 @@ docker compose exec -T web pnpm test:smoke
 
 | Situation | Action |
 | --- | --- |
+| Contract application failed | Keep the previous image running; `pnpm db:status` shows the applied hash. A refused destructive diff is fixed in the contract, not forced on the database. |
 | Smoke or health fails | Redeploy the previous image tag: `IMAGE_TAG=v0.2.0 docker compose up -d --no-deps web` |
 | Feature misbehaving, data intact | Flip the feature flag (`FEATURE_*`) and restart the container |
 | Bad schema/index change | Stop the app, restore the pre-release database snapshot, redeploy the previous tag, then re-apply a corrected change |

@@ -74,6 +74,22 @@ services:
     networks:
       - internal
 
+  # One-shot contract application: `docker compose --profile tools run --rm migrate`
+  migrate:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: migrator
+    image: job-hunter-migrate:${IMAGE_TAG:-local}
+    profiles: ["tools"]
+    env_file:
+      - ../.env
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    networks:
+      - internal
+
   redis:
     image: redis:8-alpine
     restart: unless-stopped

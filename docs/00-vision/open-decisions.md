@@ -21,7 +21,7 @@ and the row is closed with a link.
 | O-9 | Retention period for uploads, versions and chat after deletion | `NFR-09` | Human owner | ❓ Open |
 | O-10 | Can chat edits be applied to a resume version directly? | `R-74`, sprint 5 | Human owner | ❓ Open |
 | O-11 | Rate-limit granularity confirmation: 10 req/min per user across all AI endpoints? | `R-80` | Human owner | ❓ Open |
-| O-12 | **Blocking:** MongoDB + Prisma data strategy, because stable Prisma cannot reach MongoDB | `R-01`–`R-85` (data layer), US-01, US-15, US-20 | Human owner | ❓ Open |
+| O-12 | MongoDB + Prisma data strategy | `R-01`–`R-85` (data layer), US-01, US-15, US-20 | Human owner | ✅ Decided — option A, [ADR-0010](../03-process/adr/0010-prisma8-mongodb.md) |
 
 ## 📋 Decision details
 
@@ -135,6 +135,14 @@ So the stated stack (MongoDB + Prisma, latest versions) has no stable combinatio
 | **C. Prisma 7 + PostgreSQL** | Keep Prisma on its stable line; replace MongoDB | Contradicts the stated database; needs migrations, but first-class Prisma support | Medium: changes an approved stack constraint |
 | **D. Prisma 7 + SQLite for now** | Fastest local start | Not a production database for multi-user data | Low effort, low value |
 
+**Decision (2026-12-13): option A, Prisma 8 RC.** The human owner chose to keep both the approved
+ORM and the approved database rather than trade one away; the release-candidate risk is accepted
+and contained by exact version pins, a committed contract, `db update` as a deploy step, and a
+re-verification task at every sprint review. See [ADR-0010](../03-process/adr/0010-prisma8-mongodb.md)
+for the boundaries (client ownership, transactions, validators, run locks).
+
+_Original assessment, retained for the record:_
+
 **Architect recommendation:** **B for the MVP**, because the repository ports
 (`ResumeRepository`, `RunRepository`, `ThreadRepository`) already isolate persistence, MongoDB is
 a fixed constraint, and a release candidate in the data layer would put the core promise at risk.
@@ -142,8 +150,9 @@ Option **A** is defensible only if the RC is acceptable for a production MVP and
 to re-do the data layer when v8 ships stable. Option **C** is the most conventional engineering
 choice but changes an approved constraint.
 
-**Impact while open:** US-01, US-02, US-03, US-15, US-20 and every persistence story stay in
-`Blocked`. Auth pages, uploads, and every route that reads or writes user data wait on this answer.
+**Impact once closed:** the persistence layer, `RunLock` guard and health probe are implemented
+(`src/adapters/persistence/mongo`). Remaining follow-ups from ADR-0010 are tracked in that ADR;
+US-01–US-03, US-15 and US-20 are unblocked.
 
 ## 📍 Closing an item
 

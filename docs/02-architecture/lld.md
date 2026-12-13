@@ -42,8 +42,10 @@ Import rules are enforced with ESLint `no-restricted-imports`:
 **As built (2026-12-13).** Implemented and tested: `domain/document` (model, lock rules, fidelity
 comparator), `domain/tailoring/claims.ts` (deterministic no-fabrication rules),
 `ports/document-parser.ts`, `ports/blob-store.ts`, `adapters/parse/{docx,pdf,latex}`,
-`adapters/blob/filesystem-blob-store.ts`, `adapters/limiter/*`, `lib/{env,errors,http,logger}`.
-Not built yet: `application/**`, `pipelines/**`, `prisma/**` — blocked by O-12.
+`adapters/blob/filesystem-blob-store.ts`, `adapters/limiter/*`, `lib/{env,errors,http,logger}`,
+`prisma/schema.prisma` with the emitted contract, and `adapters/persistence/mongo/*`
+(repositories, run lock, client owner) — [ADR-0010](../03-process/adr/0010-prisma8-mongodb.md).
+Not built yet: `application/**`, `pipelines/**`.
 
 ## 🧱 Domain model
 

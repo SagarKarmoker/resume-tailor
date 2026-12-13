@@ -17,6 +17,8 @@ export default tseslint.config(
       "test-results/**",
       "playwright-report/**",
       "src/generated/**",
+      "prisma/schema.d.ts",
+      "migrations/**",
       "next-env.d.ts",
     ],
   },
