@@ -210,6 +210,7 @@ const PDF_TEXT_REPLACEMENTS: Record<string, string> = {
   "\u2212": "-",
   "\u2026": "...",
   "\u2022": "-",
+  "\u25CF": "-",
   "\u00B7": "-",
   "\u2023": "-",
   "\u25AA": "-",

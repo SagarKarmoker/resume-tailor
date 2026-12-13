@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { parsePdf } from "@/adapters/parse/pdf/parser";
@@ -38,7 +38,7 @@ describe("PDF parser", () => {
     const name = "JANE DOE";
     const nameWidth = bold.widthOfTextAtSize(name, 20);
     page.drawText(name, { x: (612 - nameWidth) / 2, y: 730, size: 20, font: bold });
-    page.drawText("EXPERIENCE", { x: 50, y: 690, size: 13, font: bold });
+    page.drawText("EXPERIENCE", { x: 50, y: 690, size: 13, font: bold, color: rgb(1, 0, 0) });
     page.drawText("Built services in TypeScript and Node.js.", {
       x: 50,
       y: 665,
@@ -57,6 +57,8 @@ describe("PDF parser", () => {
     const heading = blocks.find((block) => block.text === "EXPERIENCE");
     expect(heading?.type).toBe("heading");
     expect(heading?.hint.fontSizePt).toBe(13);
+    expect(heading?.hint.colorHex).toBe("#ff0000");
+    expect(heading?.hint.yPt).toBeGreaterThan(0);
   });
 
   it("fails cleanly on an unreadable PDF", async () => {

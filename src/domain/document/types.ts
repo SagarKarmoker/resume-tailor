@@ -26,6 +26,16 @@ export interface TextHint {
   align?: "left" | "center" | "right";
   /** X position of the block's first line in PDF points (layout-faithful re-render). */
   xPt?: number;
+  /** Baseline Y of the block's first line in PDF points (origin bottom-left). */
+  yPt?: number;
+  /** Resolved font family name from the PDF parser (e.g. "LiberationSerif-Bold"). */
+  fontFamily?: string;
+  /** Fill colour of the block's first line as #rrggbb, when recovered from operators. */
+  colorHex?: string;
+  /** Original line height in points, for reflow-compatible re-rendering. */
+  leadingPt?: number;
+  /** Original block height (first baseline to last baseline + font size) in points. */
+  heightPt?: number;
 }
 
 export interface DocumentBlock {

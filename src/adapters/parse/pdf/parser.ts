@@ -27,7 +27,7 @@ const PARSER_VERSION = "1.1.0";
 
 const HEADING_HINT =
   /^(summary|profile|experience|employment|education|skills|projects|certifications|awards|languages|interests|publications|volunteering|references)\b/i;
-const BULLET_START = /^[-•·▪◦*]\s+/;
+const BULLET_START = /^[-•·▪◦●*]\s+/;
 
 interface LayoutLine {
   text: string;
@@ -37,6 +37,8 @@ interface LayoutLine {
   fontSize: number;
   bold: boolean;
   italic: boolean;
+  fontFamily: string;
+  colorHex?: string;
 }
 
 function isBoldFamily(fontFamily: string): boolean {
@@ -57,6 +59,70 @@ interface PdfTextItem {
   fontFamily: string;
   bold: boolean;
   italic: boolean;
+  colorHex?: string;
+}
+
+// pdf.js operator codes (OPS) used for fill-colour recovery.
+const OPS_SET_FILL_GRAY = 57;
+const OPS_SET_FILL_RGB = 59;
+const OPS_SET_FILL_CMYK = 61;
+const OPS_SHOW_TEXT = 44;
+const OPS_SHOW_SPACED_TEXT = 45;
+
+function toHexChannel(value: number): string {
+  return Math.round(Math.min(1, Math.max(0, value)) * 255)
+    .toString(16)
+    .padStart(2, "0");
+}
+
+function rgbHex(r: number, g: number, b: number): string {
+  return `#${toHexChannel(r)}${toHexChannel(g)}${toHexChannel(b)}`;
+}
+
+/**
+ * Fill colours in show order from the operator list. Aligned to text items by the
+ * caller only when the counts match exactly; otherwise colours are discarded for
+ * the page (a misaligned colour would paint lines the wrong colour).
+ */
+function fillColorsByShowIndex(operatorList: {
+  fnArray: number[];
+  argsArray: unknown[];
+}): string[] {
+  let current = "#000000";
+  const colors: string[] = [];
+  for (let index = 0; index < operatorList.fnArray.length; index += 1) {
+    const fn = operatorList.fnArray[index];
+    const args = operatorList.argsArray[index] as unknown[] | undefined;
+    // pdf.js normalises colour ops to CSS hex strings in the operator list
+    // (e.g. "#ff0000"); raw numeric args are the fallback for other sources.
+    const hexArg = (value: unknown): string | undefined =>
+      typeof value === "string" && value.startsWith("#") ? value.toLowerCase() : undefined;
+    if (fn === OPS_SET_FILL_RGB && args !== undefined) {
+      current =
+        hexArg(args[0]) ?? rgbHex(Number(args[0] ?? 0), Number(args[1] ?? 0), Number(args[2] ?? 0));
+    } else if (fn === OPS_SET_FILL_GRAY && args !== undefined) {
+      const g = Number(args[0] ?? 0);
+      current = hexArg(args[0]) ?? rgbHex(g, g, g);
+    } else if (fn === OPS_SET_FILL_CMYK && args !== undefined) {
+      const c = Number(args[0] ?? 0);
+      const m = Number(args[1] ?? 0);
+      const y = Number(args[2] ?? 0);
+      const k = Number(args[3] ?? 0);
+      current = hexArg(args[0]) ?? rgbHex((1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k));
+    } else if (fn === OPS_SHOW_TEXT || fn === OPS_SHOW_SPACED_TEXT) {
+      const first = args?.[0];
+      const hasText =
+        first instanceof Uint8Array
+          ? first.length > 0
+          : Array.isArray(first)
+            ? first.length > 0
+            : typeof first === "string"
+              ? first.length > 0
+              : false;
+      if (hasText) colors.push(current);
+    }
+  }
+  return colors;
 }
 
 /** Join the items of one visual line left-to-right, inserting a space only on real gaps. */
@@ -102,6 +168,8 @@ function groupLines(items: PdfTextItem[]): LayoutLine[] {
         fontSize: dominant.fontSize,
         bold: dominant.bold || isBoldFamily(dominant.fontFamily),
         italic: dominant.italic || isItalicFamily(dominant.fontFamily),
+        fontFamily: dominant.fontFamily,
+        ...(dominant.colorHex !== undefined ? { colorHex: dominant.colorHex } : {}),
       });
     }
     current = [];
@@ -151,7 +219,17 @@ function isHeadingLine(line: LayoutLine, bodySize: number): boolean {
   if (line.text.length > 80) return false;
   if (line.bold && line.fontSize >= bodySize * 1.18) return true;
   if (line.fontSize >= bodySize * 1.7) return true;
-  return HEADING_HINT.test(line.text) && line.fontSize >= bodySize * 1.02;
+  // Many producers (e.g. LibreOffice from DOCX) render section headings at body
+  // size/weight; the heading word itself is then the only reliable signal.
+  return HEADING_HINT.test(line.text) && line.text.length <= 40 && !/[.!?]$/.test(line.text.trim());
+}
+
+/** A short all-name-shaped first line: no contact data, at most five words. */
+function isNameLike(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length === 0 || trimmed.length > 40) return false;
+  if (/@/.test(trimmed) || /\d/.test(trimmed)) return false;
+  return trimmed.split(/\s+/).length <= 5;
 }
 
 function centeredHint(line: LayoutLine, pageWidth: number): boolean {
@@ -161,21 +239,50 @@ function centeredHint(line: LayoutLine, pageWidth: number): boolean {
 }
 
 function blocksFromLines(lines: LayoutLine[], pageWidth: number, bodySize: number): RawBlock[] {
+  // Some producers emit the bullet glyph as its own text line above the item text;
+  // fold it into the following line so the item stays one block.
+  const mergedLines: LayoutLine[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    const next = lines[index + 1];
+    if (/^[-•·▪◦●*]+$/.test(line.text) && next !== undefined && !/^[-•·▪◦●*]+$/.test(next.text)) {
+      mergedLines.push({ ...next, text: `${line.text} ${next.text}`, x: line.x });
+      index += 1;
+    } else {
+      mergedLines.push(line);
+    }
+  }
+  lines = mergedLines;
+
   const blocks: RawBlock[] = [];
   let pending: LayoutLine[] = [];
   let pendingType: BlockType = "paragraph";
 
+  const makeHint = (first: LayoutLine, group: LayoutLine[]): TextHint => ({
+    // The first line of the document is the candidate name: tagging it "contact"
+    // makes the identity lock rules freeze it (locked.ts checks styleName).
+    styleName:
+      blocks.length === 0 && group[0] === lines[0] && isNameLike(first.text)
+        ? "contact"
+        : "pdf-text",
+    fontSizePt: Math.round(first.fontSize * 10) / 10,
+    bold: first.bold,
+    italic: first.italic,
+    xPt: Math.round(first.x),
+    yPt: Math.round(first.y),
+    fontFamily: first.fontFamily,
+    ...(first.colorHex !== undefined ? { colorHex: first.colorHex } : {}),
+    leadingPt:
+      group.length > 1
+        ? Math.round((first.y - group[1]!.y) * 10) / 10
+        : Math.round(first.fontSize * 1.35 * 10) / 10,
+    heightPt: Math.round((first.y - group[group.length - 1]!.y + first.fontSize) * 10) / 10,
+    ...(centeredHint(first, pageWidth) ? { align: "center" as const } : {}),
+  });
+
   const flush = (): void => {
     if (pending.length === 0) return;
-    const first = pending[0]!;
-    const hint: TextHint = {
-      styleName: "pdf-text",
-      fontSizePt: Math.round(first.fontSize * 10) / 10,
-      bold: first.bold,
-      italic: first.italic,
-      xPt: Math.round(first.x),
-      ...(centeredHint(first, pageWidth) ? { align: "center" as const } : {}),
-    };
+    const hint: TextHint = makeHint(pending[0]!, pending);
     blocks.push({
       type: pendingType,
       text: pending.map((line) => line.text).join(" "),
@@ -192,14 +299,7 @@ function blocksFromLines(lines: LayoutLine[], pageWidth: number, bodySize: numbe
         type: "heading",
         text: line.text,
         path: "",
-        hint: {
-          styleName: "pdf-text",
-          fontSizePt: Math.round(line.fontSize * 10) / 10,
-          bold: line.bold,
-          italic: line.italic,
-          xPt: Math.round(line.x),
-          ...(centeredHint(line, pageWidth) ? { align: "center" as const } : {}),
-        },
+        hint: makeHint(line, [line]),
       });
       continue;
     }
@@ -209,7 +309,7 @@ function blocksFromLines(lines: LayoutLine[], pageWidth: number, bodySize: numbe
     const continues =
       previous !== undefined &&
       !bullet &&
-      Math.abs(line.fontSize - firstSize(pending)) <= 1.2 &&
+      Math.abs(line.fontSize - firstSize(pending)) <= 0.6 &&
       previous.y - line.y <= Math.max(previous.fontSize, line.fontSize) * 1.9;
 
     if (!continues) {
@@ -247,27 +347,40 @@ export async function parsePdf(
       // Loading the operator list populates pdf.js font objects, which carry real
       // bold/italic flags even when family names are generic ("sans-serif" for the
       // standard 14 fonts). Fall back to family-name matching when unavailable.
-      await pdfPage.getOperatorList().catch(() => undefined);
+      const operatorList = await pdfPage.getOperatorList().catch(() => undefined);
       const commonObjs = (
         pdfPage as unknown as {
-          commonObjs?: { get(id: string): { bold?: boolean; italic?: boolean } | undefined };
+          commonObjs?: {
+            get(id: string): { bold?: boolean; italic?: boolean; name?: unknown } | undefined;
+          };
         }
       ).commonObjs;
       const textContent = await pdfPage.getTextContent();
       const styles = textContent.styles as Record<string, { fontFamily?: string }>;
+      const showColors = operatorList !== undefined ? fillColorsByShowIndex(operatorList) : [];
+      const nonEmptyCount = textContent.items.filter(
+        (raw) => "str" in raw && raw.str.trim().length > 0,
+      ).length;
+      const colorsAligned = showColors.length === nonEmptyCount;
       const items: PdfTextItem[] = [];
+      let showIndex = 0;
       for (const raw of textContent.items) {
         if (!("str" in raw)) continue;
         const font = commonObjs?.get(raw.fontName);
+        const fontName = typeof font?.name === "string" ? font.name : undefined;
+        const colorHex =
+          colorsAligned && raw.str.trim().length > 0 ? showColors[showIndex] : undefined;
+        if (raw.str.trim().length > 0) showIndex += 1;
         items.push({
           str: raw.str,
           x: raw.transform[4] ?? 0,
           y: raw.transform[5] ?? 0,
           width: raw.width,
           fontSize: Math.hypot(raw.transform[2] ?? 0, raw.transform[3] ?? 0),
-          fontFamily: styles[raw.fontName]?.fontFamily ?? "",
+          fontFamily: fontName ?? styles[raw.fontName]?.fontFamily ?? "",
           bold: font?.bold ?? false,
           italic: font?.italic ?? false,
+          ...(colorHex !== undefined ? { colorHex } : {}),
         });
       }
       pageLines.push(groupLines(items));
