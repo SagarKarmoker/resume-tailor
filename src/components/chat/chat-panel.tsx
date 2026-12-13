@@ -27,6 +27,7 @@ interface ChatMessage {
 interface ChatHistoryResponse {
   thread?: ChatThread | null;
   messages?: ChatMessage[];
+  canApply?: boolean;
   error?: { code?: string; message?: string };
 }
 
@@ -34,7 +35,12 @@ interface ChatPostResponse {
   thread?: ChatThread;
   userMessage?: ChatMessage;
   assistantMessage?: ChatMessage;
+  canApply?: boolean;
   usage?: { promptTokens?: number; completionTokens?: number };
+  error?: { code?: string; message?: string };
+}
+
+interface ChatApplyResponse {
   error?: { code?: string; message?: string };
 }
 
@@ -49,8 +55,9 @@ function formatTime(value: string | undefined): string | undefined {
 /**
  * Resume chat panel (US-60).
  *
- * Advice only: answers are grounded in the resume and job description, and chatting never
- * modifies the uploaded file (applying a suggestion as a new version is out of scope, O-10).
+ * Answers are grounded in the resume and job description, and chatting never modifies the
+ * uploaded file. When the backend reports `canApply`, an assistant message can optionally be
+ * applied as a new version via `POST /api/resumes/[id]/chat/apply`.
  * The latest thread is loaded on mount; the thread id returned by each send is kept so
  * follow-ups continue the same conversation.
  */
@@ -62,6 +69,10 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [sendError, setSendError] = useState<string | undefined>();
+  const [canApply, setCanApply] = useState(false);
+  const [applyingMessageId, setApplyingMessageId] = useState<string | undefined>();
+  const [appliedMessageIds, setAppliedMessageIds] = useState<ReadonlySet<string>>(new Set());
+  const [applyErrors, setApplyErrors] = useState<Record<string, string>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -84,6 +95,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
 
         setMessages(payload?.messages ?? []);
         setThreadId(payload?.thread?.id);
+        if (typeof payload?.canApply === "boolean") setCanApply(payload.canApply);
       } catch {
         if (!cancelled) {
           setLoadError(
@@ -137,6 +149,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
       }
 
       if (payload?.thread?.id !== undefined) setThreadId(payload.thread.id);
+      if (typeof payload?.canApply === "boolean") setCanApply(payload.canApply);
 
       setMessages((previous) => {
         let next = previous;
@@ -166,6 +179,45 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
     }
   }
 
+  async function applyMessage(message: ChatMessage) {
+    if (applyingMessageId !== undefined) return;
+
+    setApplyingMessageId(message.id);
+    setApplyErrors((previous) => {
+      const next = { ...previous };
+      delete next[message.id];
+      return next;
+    });
+
+    try {
+      const response = await fetch(`/api/resumes/${encodeURIComponent(resumeId)}/chat/apply`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ instructions: message.content.slice(0, 2000) }),
+      });
+      const payload = (await response.json().catch(() => undefined)) as
+        ChatApplyResponse | undefined;
+
+      if (!response.ok) {
+        setApplyErrors((previous) => ({
+          ...previous,
+          [message.id]:
+            payload?.error?.message ?? "This suggestion could not be applied. Try again.",
+        }));
+        return;
+      }
+
+      setAppliedMessageIds((previous) => new Set(previous).add(message.id));
+    } catch {
+      setApplyErrors((previous) => ({
+        ...previous,
+        [message.id]: "This suggestion could not be applied. Check your connection and try again.",
+      }));
+    } finally {
+      setApplyingMessageId(undefined);
+    }
+  }
+
   return (
     <Card className={className}>
       <CardHeader>
@@ -184,7 +236,8 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
 
         <div
           role="log"
-          aria-label="Conversation"
+          aria-live="polite"
+          aria-label="Chat history"
           className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-md border border-border p-3"
         >
           {loadingHistory ? (
@@ -225,6 +278,39 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                         >
                           <time dateTime={message.createdAt}>{time}</time>
                         </p>
+                      ) : null}
+                      {!isUser && canApply ? (
+                        appliedMessageIds.has(message.id) ? (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            New version created —{" "}
+                            <a href="#versions-heading" className="underline underline-offset-2">
+                              refresh to see it in Versions
+                            </a>
+                            .
+                          </p>
+                        ) : (
+                          <div className="mt-2 flex flex-col gap-2">
+                            <div>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                disabled={applyingMessageId !== undefined}
+                                onClick={() => void applyMessage(message)}
+                              >
+                                {applyingMessageId === message.id ? (
+                                  <Loader2 aria-hidden className="animate-spin" />
+                                ) : null}
+                                {applyingMessageId === message.id
+                                  ? "Applying…"
+                                  : "Apply as new version"}
+                              </Button>
+                            </div>
+                            {applyErrors[message.id] !== undefined ? (
+                              <Alert variant="destructive">{applyErrors[message.id]}</Alert>
+                            ) : null}
+                          </div>
+                        )
                       ) : null}
                     </div>
                   </li>

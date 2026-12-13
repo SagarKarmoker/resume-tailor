@@ -19,6 +19,7 @@ import * as dbModule from "@/adapters/persistence/mongo/db";
 import { runTailoringJob } from "@/application/tailoring/run-tailoring";
 import { uploadResume } from "@/application/resume/upload-resume";
 import { runTailoring } from "@/pipelines/tailoring/graph";
+import { AppError } from "@/lib/errors";
 import { resetEnvCache } from "@/lib/env";
 import { RESUME_TEX } from "../fixtures/latex";
 import { buildResumePdf } from "../fixtures/pdf";
@@ -195,7 +196,7 @@ describe.skipIf(!TEST_URL)("tailoring run", () => {
     expect(runList).toHaveLength(0);
   });
 
-  it("fails cleanly when the renderer refuses the format", async () => {
+  it("renders a PDF version end to end (and the source bytes survive parsing)", async () => {
     const uploaded = await uploadResume(
       {
         repository: resumes,
@@ -210,31 +211,56 @@ describe.skipIf(!TEST_URL)("tailoring run", () => {
       },
     );
 
-    // A PDF plan cannot reference LaTeX block ids, so keep it empty: the renderer must be the
-    // thing that fails, not the validator.
     const gateway = new FakeLlmGateway((request) =>
       request.messages[0]?.content.includes("extract hiring requirements")
         ? ANALYSIS
         : '{"rewrites":[]}',
     );
+    const result = await runTailoringJob(deps(gateway), {
+      userId,
+      resumeId: uploaded.id,
+      jobDescription: "We need a backend engineer with TypeScript and MongoDB experience.",
+    });
+    expect(result.version.format).toBe("pdf");
+    expect(await blobStore.exists(result.version.blobKey)).toBe(true);
+    // Original PDF bytes were stored intact despite pdf.js detaching buffers during parse.
+    const original = await blobStore.get(uploaded.source.key);
+    expect(new TextDecoder().decode(original.slice(0, 5))).toBe("%PDF-");
+  });
+
+  it("fails cleanly when the renderer refuses the format", async () => {
+    const gateway = new FakeLlmGateway((request) =>
+      request.messages[0]?.content.includes("extract hiring requirements")
+        ? ANALYSIS
+        : plan("Cut latency by 40% across 3 services"),
+    );
+    const refusing = {
+      ...deps(gateway),
+      rendererFor: () => ({
+        format: "latex" as const,
+        render: async () => {
+          throw new AppError("RENDER_FAILED", "stub renderer refusal");
+        },
+      }),
+    };
     await expect(
-      runTailoringJob(deps(gateway), {
+      runTailoringJob(refusing, {
         userId,
-        resumeId: uploaded.id,
+        resumeId,
         jobDescription: "We need a backend engineer with TypeScript and MongoDB experience.",
       }),
     ).rejects.toMatchObject({ code: "RENDER_FAILED" });
 
-    const failed = (await runs.listForResume(userId, uploaded.id, 1))[0];
+    const failed = (await runs.listForResume(userId, resumeId, 1))[0];
     expect(failed?.status).toBe("failed");
     expect(failed?.errorCode).toBe("RENDER_FAILED");
     expect(
       await locks.acquire({
-        resumeId: uploaded.id,
+        resumeId,
         runId: "64b7f9f0c2a4e1a0f0a1b2ea",
         ttlSeconds: 30,
       }),
     ).toBe(true);
-    await locks.release(uploaded.id);
+    await locks.release(resumeId);
   });
 });

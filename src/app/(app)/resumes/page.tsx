@@ -3,6 +3,8 @@ import { requirePageUser } from "@/lib/session";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+
 import { UploadForm } from "@/components/resumes/upload-form";
 import { UsagePanel } from "@/components/usage/usage-panel";
 import type { ResumeRecord } from "@/domain/resume/types";
@@ -81,13 +83,8 @@ export default async function ResumesPage() {
                     </div>
                     <Badge variant="outline">{resume.fidelity} fidelity</Badge>
                     {statusBadge(resume)}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled
-                      title="Tailoring arrives with the run pipeline"
-                    >
-                      Tailor
+                    <Button asChild variant="secondary" size="sm">
+                      <Link href={`/resumes/${resume.id}`}>Open</Link>
                     </Button>
                   </CardContent>
                 </Card>

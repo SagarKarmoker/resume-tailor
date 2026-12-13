@@ -40,6 +40,10 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Usage accounting: daily run/upload caps, monthly budget guard (80% warn → 100% pause), usage panel + `/api/me/usage` | ✅ 25 tests |
 | Sessions page (list/revoke via better-auth) | ✅ |
 | Prometheus metrics (`/api/metrics`, token-gated), CSP + production HSTS, compose healthchecks, backup script | ✅ 8 tests |
+| Token-streaming chat replies (SSE deltas), regenerate with instructions | ✅ |
+| Chat “apply as new version” behind `FEATURE_CHAT_APPLY` (off by default, O-10) | ✅ |
+| Account deletion (`DELETE /api/me`, retention via `RETENTION_DAYS`), log/internal mailer for verification + reset | ✅ |
+| Playwright journeys: auth, tailor, chat (fake-provider offline); load-smoke script | ✅ |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained

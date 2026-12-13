@@ -1,4 +1,8 @@
+import { ObjectId } from "mongodb";
+
 import type { RunLock, RunLockRepository } from "@/ports/run-lock-repository";
+
+import { isObjectIdHex } from "@/lib/ids";
 
 import {
   getMongoClient,
@@ -43,6 +47,16 @@ export class MongoRunLockRepository implements RunLockRepository {
       .db(mongoBundle().dbName)
       .collection("run_locks")
       .deleteMany({ expiresAt: { $lt: now } });
+    return result.deletedCount ?? 0;
+  }
+
+  async deleteForResumes(resumeIds: string[]): Promise<number> {
+    const ids = resumeIds.filter(isObjectIdHex).map((id) => new ObjectId(id));
+    if (ids.length === 0) return 0;
+    const result = await getMongoClient()
+      .db(mongoBundle().dbName)
+      .collection("run_locks")
+      .deleteMany({ resumeId: { $in: ids } });
     return result.deletedCount ?? 0;
   }
 }

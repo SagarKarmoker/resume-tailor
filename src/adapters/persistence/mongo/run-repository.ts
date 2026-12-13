@@ -193,6 +193,16 @@ export class MongoRunRepository implements RunRepository {
         finishedAt: input.finishedAt,
       });
   }
+
+  async deleteForUser(userId: string): Promise<TailoringRunRecord[]> {
+    const rows = (await getOrm()
+      .orm.tailoring_runs.where({ userId })
+      .orderBy({ createdAt: 1 })
+      .all()) as unknown as RunRow[];
+    if (rows.length === 0) return [];
+    await getOrm().orm.tailoring_runs.where({ userId }).delete();
+    return rows.map(toRun);
+  }
 }
 
 export class MongoVersionRepository implements VersionRepository {
@@ -233,5 +243,20 @@ export class MongoVersionRepository implements VersionRepository {
       .all()) as unknown as VersionRow[];
 
     return rows.map(toVersion);
+  }
+
+  async listForUser(userId: string): Promise<ResumeVersionRecord[]> {
+    const rows = (await getOrm()
+      .orm.resume_versions.where({ userId })
+      .orderBy({ createdAt: 1 })
+      .all()) as unknown as VersionRow[];
+    return rows.map(toVersion);
+  }
+
+  async deleteForUser(userId: string): Promise<ResumeVersionRecord[]> {
+    const rows = await this.listForUser(userId);
+    if (rows.length === 0) return [];
+    await getOrm().orm.resume_versions.where({ userId }).delete();
+    return rows;
   }
 }

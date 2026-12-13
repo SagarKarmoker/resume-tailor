@@ -99,10 +99,19 @@ export interface RunRepository {
     errorMessage: string;
     finishedAt: Date;
   }): Promise<void>;
+  /** Hard-deletes every run for the user, returning the rows as they were (US-05). */
+  deleteForUser(userId: string): Promise<TailoringRunRecord[]>;
 }
 
 export interface VersionRepository {
   create(input: NewVersion): Promise<ResumeVersionRecord>;
   findForUser(userId: string, id: string): Promise<ResumeVersionRecord | undefined>;
   listForResume(userId: string, resumeId: string, limit?: number): Promise<ResumeVersionRecord[]>;
+  /** Every version for the user (account deletion needs all blob keys, US-05). */
+  listForUser(userId: string): Promise<ResumeVersionRecord[]>;
+  /**
+   * Hard-deletes every version for the user, returning the rows as they were before deletion
+   * so the caller can remove their blobs (US-05).
+   */
+  deleteForUser(userId: string): Promise<ResumeVersionRecord[]>;
 }

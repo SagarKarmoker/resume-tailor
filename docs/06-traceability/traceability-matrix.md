@@ -32,12 +32,12 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | --- | --- | --- | --- | --- | --- |
 | R-01 sign-up | `lib/auth.ts`, `/api/auth/[...all]` | TC-AUTH-01, TC-AUTH-02 | US-01 | 1 | ✅ Implemented |
 | R-02 session | better-auth session config | TC-AUTH-01 | US-02 | 1 | ✅ Implemented |
-| R-03 verification | `AUTH_REQUIRE_VERIFICATION` flag, mailer port | TC-AUTH-01 (flag variant) | US-01 | 2 | ⚠️ Blocked by O-4 |
-| R-04 reset | mailer port, reset handler | TC-AUTH-03 | US-03 | 1 | 🟡 Endpoint available; transport blocked by O-4 |
+| R-03 verification | `AUTH_REQUIRE_VERIFICATION` flag, `Mailer` port + log adapter wired in `lib/auth.ts` | TC-AUTH-01 (flag variant), mailer tests | US-01 | 2 | 🟡 Code implemented (log transport); production provider pending O-4 |
+| R-04 reset | `emailAndPassword.sendResetPassword` via mailer port | TC-AUTH-03, mailer tests | US-03 | 1 | 🟡 Implemented with log transport; production provider pending O-4 |
 | R-05 hashing | better-auth core | TC-AUTH-01 | US-01 | 1 | ✅ Implemented |
 | R-06 auth limits | better-auth built-in limits; Redis per IP+email planned | TC-LIM-01 (auth variant) | US-02 | 1 | 🟡 Per-IP implemented; per-email pending |
 | R-07 isolation | `requireUser`, repository filters | TC-AUTH-05, TC-INT-02 | US-01–US-21 | 1–3 | ✅ Implemented |
-| R-08 deletion | purge job, `DELETE /api/me` | TC-AUTH-06 | US-05 | 6 | ⚠️ Retention O-9 |
+| R-08 deletion | `delete-account` use case, `DELETE /api/me`, `RETENTION_DAYS` (default immediate) | TC-AUTH-06, delete-account tests | US-05 | 6 | ✅ Implemented (retention configurable; O-9 default chosen: immediate) |
 | R-09 session revocation | better-auth sign-out, session collection | TC-AUTH-04 | US-04 | 5 | ✅ Implemented |
 | R-10 upload | `POST /api/resumes`, `uploadResume` use case | TC-UP-01, TC-UP-02, TC-INT-06 | US-20 | 2 | ✅ Implemented |
 | R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload route pending |
@@ -59,7 +59,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-31 coverage mapping | `analyze_fit`, `domain/tailoring/coverage` | TC-AN-01 | US-40 | 3 | ✅ Designed |
 | R-32 gap ranking | `domain/tailoring/gaps` | TC-AN-01 | US-41 | 3 | ✅ Designed |
 | R-33 persisted analysis | `runs` payload + UI | TC-AN-02 | US-40 | 3 | ✅ Designed |
-| R-34 block citations | change plan contract | TC-AN-02 | US-40 | 3 | ⚠️ Test gap |
+| R-34 block citations | change plan contract | TC-AN-02, change-plan-citations tests | US-40 | 3 | ✅ Implemented |
 | R-40 run binding | `TailoringRun`, model + prompt version recorded | TC-GEN-06, TC-INT-07 | US-42 | 3 | ✅ Implemented |
 | R-41 provider adapter | `LlmGateway`, OpenAI-compatible adapter, fake | TC-LLM-01 | US-42 | 3 | ✅ Implemented |
 | R-42 no fabrication | `validateRewrites` inside the graph + repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Implemented |
@@ -78,14 +78,14 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-58 preview | side-by-side compare page, version download route | TC-VER-01, TC-VER-04, TC-INT-08 | US-49, US-51 | 4 | 🟡 Compare page and download implemented; inline rendered preview pending |
 | R-60 diff view | `domain/document/diff`, `buildVersionComparison`, `/resumes/:id/versions/:vid` | TC-VER-04 | US-49 | 4 | ✅ Implemented |
 | R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
-| R-62 regenerate | `/api/runs` with instructions | TC-GEN-06 (variant) | US-52 | 5 | ✅ Designed |
+| R-62 regenerate | `/api/runs` `instructions` (framed preferences, validator still decides), tailor-form field | TC-GEN-06 (variant), regenerate-instructions tests | US-52 | 5 | ✅ Implemented |
 | R-63 restore original | immutable original artifact retained | TC-VER-02, TC-INT-06 | US-50 | 5 | 🟡 Original retained and immutable; download route pending |
 | R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-70 thread scope | `Thread` contract model, `MongoChatRepository`, `/api/resumes/[id]/chat` | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
 | R-71 context | `askChat` + `buildChatSystemPrompt` (resume text + latest completed run's JD) | TC-CHAT-03, chat-use-case tests | US-62 | 5 | ✅ Implemented |
-| R-72 streaming | `lib/sse.ts`, run route stream, chat route (`delta`→`done`) | TC-CHAT-01, TC-CHAT-02, TC-RUN-01, run-stream tests | US-61 | 5 | ✅ Implemented (single-delta; gateway is non-streaming) |
+| R-72 streaming | `lib/sse.ts`, run route stream, chat route with gateway token streaming (`stream()` port method) | TC-CHAT-01, TC-CHAT-02, TC-RUN-01, run-stream + llm-stream + chat-streaming tests | US-61 | 5 | ✅ Implemented |
 | R-73 persistence | `ChatMessage` contract model, chat repository + APIs | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
-| R-74 apply to version | `interrupt` + version service | — | US-64 | 6 | ⚠️ Blocked by O-10 |
+| R-74 apply to version | `POST /api/resumes/[id]/chat/apply` + `apply-chat` use case reusing the tailoring job behind `FEATURE_CHAT_APPLY` | chat-apply tests | US-64 | 6 | 🟡 Implemented behind flag (default off until O-10 sign-off) |
 | R-75 scope honesty | system prompt scope guard + refusal copy (`CHAT_SCOPE_REFUSAL`), advise-only UI copy | TC-CHAT-05, chat-screening tests | US-63 | 5 | ✅ Implemented |
 | R-76 injection defence | `screenChatInput` pre-model screening, resume/JD framed as data | TC-CHAT-04, chat-screening tests | US-63 | 5 | ✅ Implemented |
 | R-80 rate limit | Redis limiter, headers | TC-LIM-01, TC-LIM-04 | US-70 | 1 | ⚠️ Scope O-11 |
@@ -107,7 +107,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | NFR-06 accessibility | shadcn primitives, focus states | TC-A11Y-01 | 6 | ✅ |
 | NFR-07 compatibility | responsive layout, browser matrix | Playwright full matrix | 6 | ✅ |
 | NFR-08 storage | checksums, backups, quota | restore drill | 6 | ⚠️ Storage O-6 |
-| NFR-09 retention | purge job, configurable window | TC-AUTH-06 | 6 | ⚠️ Retention O-9 |
+| NFR-09 retention | `RETENTION_DAYS` env (default 0 = immediate purge), `purgeExpiredDeletions` | TC-AUTH-06, delete-account tests | 6 | ✅ Implemented (configurable; backups retention via `scripts/backup.sh` RETENTION_DAYS) |
 | NFR-10 observability | logs, metrics, traces, alerts | TC-OBS-01 | 6 | ✅ |
 | NFR-11 maintainability | boundary lint, coverage gates | CI | 1 | ✅ |
 | NFR-12 portability | Compose-only stack | Compose smoke test | 1 | ✅ |
@@ -187,7 +187,7 @@ requirementDiagram
 | Gap | Action | Owner | Target |
 | --- | --- | --- | --- |
 | R-19 quota test missing | ✅ Closed — daily upload cap + usage-service tests landed (storage-bytes cap still pending) | QA | Sprint 6 |
-| R-34 citation assertion missing | Assert every change references an existing block in integration test | QA | Sprint 3 |
+| R-34 citation assertion missing | ✅ Closed — change-plan-citations tests assert every change references an existing block | QA | Sprint 6 |
 | R-83 cost guard untested | ✅ Closed — fake-clock budget tests assert 80% warning and 100% pause | QA | Sprint 6 |
 | NFR-14 test missing | ✅ Closed — same tests as R-83 assert pause state (alert is the warn log, not a metrics series yet) | QA | Sprint 6 |
 | R-03/R-08/R-09/NFR-05/NFR-09 depend on open decisions | Close O-4 and O-9, then update rows | PO | Before sprint 2 |

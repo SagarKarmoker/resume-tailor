@@ -1,25 +1,9 @@
 import { z } from "zod";
 
-import { createParserFor } from "@/adapters/parse";
-import { createRenderer } from "@/adapters/render";
-import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repository";
-import {
-  MongoRunRepository,
-  MongoVersionRepository,
-} from "@/adapters/persistence/mongo/run-repository";
-import { MongoRunLockRepository } from "@/adapters/persistence/mongo/run-lock-repository";
 import { MongoUsageRepository } from "@/adapters/persistence/mongo/usage-repository";
-import { getBlobStore } from "@/adapters/blob";
-import { getLlmGateway } from "@/adapters/llm";
-import {
-  runTailoringJob,
-  type RunTailoringDeps,
-  type RunTailoringInput,
-} from "@/application/tailoring/run-tailoring";
+import { runTailoringJob, type RunTailoringInput } from "@/application/tailoring/run-tailoring";
 import { UsageService } from "@/application/usage/usage-service";
-import type { ProgressSink } from "@/domain/tailoring/progress";
-import { PROMPT_VERSION } from "@/pipelines/tailoring/prompts";
-import { runTailoring } from "@/pipelines/tailoring/graph";
+import { buildRunDeps } from "@/app/api/runs/deps";
 import { AppError, toPublicError } from "@/lib/errors";
 import { serverEnv } from "@/lib/env";
 import { requestLogger } from "@/lib/logger";
@@ -44,6 +28,8 @@ const BodySchema = z.object({
   jobDescription: z.string().min(40).max(20_000),
   jobTitle: z.string().max(120).optional(),
   company: z.string().max(120).optional(),
+  /** Regenerate preferences (US-52, R-62): prompt context only, never a licence to invent. */
+  instructions: z.string().trim().max(2_000).optional(),
 });
 
 /** Usage accounting wiring (US-71/72): caps and cost rates come from validated env. */
@@ -59,33 +45,6 @@ function buildUsageService(requestId: string, userId: string): UsageService {
     outputUsdPer1k: env.LLM_OUTPUT_USD_PER_1K,
     warn: (msg, fields) => log.warn(fields, msg),
   });
-}
-
-function buildDeps(onProgress?: ProgressSink): RunTailoringDeps {
-  const env = serverEnv();
-
-  return {
-    resumes: new MongoResumeRepository(),
-    runs: new MongoRunRepository(),
-    versions: new MongoVersionRepository(),
-    locks: new MongoRunLockRepository(),
-    blobStore: getBlobStore(),
-    parse: (input) => createParserFor(input.filename, input.mimeType).parse(input),
-    rendererFor: (format) => createRenderer(format),
-    tailor: (input) =>
-      runTailoring(
-        {
-          gateway: getLlmGateway(),
-          analysisModel: env.LLM_MODEL_ANALYSIS,
-          rewriteModel: env.LLM_MODEL_REWRITE,
-          ...(onProgress ? { onProgress } : {}),
-        },
-        { document: input.document, jobDescription: input.jobDescription },
-      ),
-    model: env.LLM_MODEL_REWRITE,
-    promptVersion: PROMPT_VERSION,
-    ...(onProgress ? { onProgress } : {}),
-  };
 }
 
 export const POST = handler(async (request, _context, requestId) => {
@@ -122,11 +81,12 @@ export const POST = handler(async (request, _context, requestId) => {
     jobDescription: parsed.data.jobDescription,
     ...(parsed.data.jobTitle ? { jobTitle: parsed.data.jobTitle } : {}),
     ...(parsed.data.company ? { company: parsed.data.company } : {}),
+    ...(parsed.data.instructions ? { instructions: parsed.data.instructions } : {}),
   };
 
   const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
   if (!wantsStream) {
-    const result = await runTailoringJob(buildDeps(), input);
+    const result = await runTailoringJob(buildRunDeps(), input);
     // Usage is recorded only after a successful run; failure paths above never reach here, so a
     // failed run does not consume daily quota or budget in the usage counters.
     await usageService.recordRun(user.id, result.run.tokensIn, result.run.tokensOut);
@@ -173,7 +133,7 @@ export const POST = handler(async (request, _context, requestId) => {
       void (async () => {
         try {
           const result = await runTailoringJob(
-            buildDeps((event) => send("progress", event)),
+            buildRunDeps((event) => send("progress", event)),
             input,
           );
           // Only successful runs are recorded; a failure above is sent as `error` and records

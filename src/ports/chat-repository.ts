@@ -52,4 +52,12 @@ export interface ChatRepository {
   appendMessage(input: NewChatMessage): Promise<ChatMessageRecord>;
   listMessages(threadId: string): Promise<ChatMessageRecord[]>;
   touchThread(threadId: string, updatedAt: Date): Promise<void>;
+  /**
+   * Hard-deletes every thread and message for the user, returning the rows as they were
+   * before deletion (US-05).
+   */
+  deleteForUser(userId: string): Promise<{
+    threads: ChatThreadRecord[];
+    messages: ChatMessageRecord[];
+  }>;
 }

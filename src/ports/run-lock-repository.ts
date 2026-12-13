@@ -16,4 +16,6 @@ export interface RunLockRepository {
   release(resumeId: string): Promise<void>;
   /** Removes expired locks; called before acquiring and by the cleanup job. */
   purgeExpired(now: Date): Promise<number>;
+  /** Removes any locks held for the given resumes; returns how many were removed (US-05). */
+  deleteForResumes(resumeIds: string[]): Promise<number>;
 }

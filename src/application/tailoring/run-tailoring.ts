@@ -40,7 +40,11 @@ export interface RunTailoringDeps {
     bytes: Uint8Array;
   }) => Promise<ParsedDocument>;
   rendererFor: (format: ParsedDocument["format"]) => DocumentRenderer;
-  tailor: (input: { document: ParsedDocument; jobDescription: string }) => Promise<TailoringResult>;
+  tailor: (input: {
+    document: ParsedDocument;
+    jobDescription: string;
+    instructions?: string;
+  }) => Promise<TailoringResult>;
   model: string;
   promptVersion: string;
   lockTtlSeconds?: number;
@@ -55,6 +59,8 @@ export interface RunTailoringInput {
   jobDescription: string;
   jobTitle?: string;
   company?: string;
+  /** Optional regenerate preferences (US-52, R-62); prompt context only, never facts. */
+  instructions?: string;
 }
 
 export interface RunTailoringOutput {
@@ -122,7 +128,12 @@ export async function runTailoringJob(
     runCreated = true;
     await deps.runs.markRunning(runId, now());
 
-    const tailored = await deps.tailor({ document, jobDescription: input.jobDescription });
+    const instructions = input.instructions?.trim();
+    const tailored = await deps.tailor({
+      document,
+      jobDescription: input.jobDescription,
+      ...(instructions !== undefined && instructions.length > 0 ? { instructions } : {}),
+    });
 
     const rewrites = Object.fromEntries(
       tailored.plan.rewrites.map((change) => [change.blockId, change.text]),

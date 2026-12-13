@@ -91,6 +91,9 @@ export function TailorForm({
     setProgress(undefined);
 
     const jobDescription = String(formData.get("jobDescription") ?? "").trim();
+    const instructions = String(formData.get("instructions") ?? "")
+      .trim()
+      .slice(0, 2000);
     if (jobDescription.length < 40) {
       setError("Paste at least a few sentences of the job description.");
       return;
@@ -105,6 +108,7 @@ export function TailorForm({
           resumeId,
           jobDescription,
           jobTitle: String(formData.get("jobTitle") ?? "").trim() || undefined,
+          instructions: instructions || undefined,
         }),
       });
 
@@ -176,6 +180,23 @@ export function TailorForm({
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             placeholder="Paste the posting you are targeting…"
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="instructions">Additional instructions (optional)</Label>
+          <textarea
+            id="instructions"
+            name="instructions"
+            maxLength={2000}
+            rows={3}
+            disabled={busy || disabledReason !== undefined}
+            aria-describedby="instructions-help"
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            placeholder="Anything to emphasise or avoid…"
+          />
+          <p id="instructions-help" className="text-xs text-muted-foreground">
+            Preferences only — facts still come from your resume.
+          </p>
         </div>
 
         {disabledReason !== undefined ? (

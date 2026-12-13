@@ -38,4 +38,6 @@ export interface UsageRepository {
     newId: () => string,
   ): Promise<UsageDailyRecord>;
   sumSince(userId: string, fromDay: string): Promise<UsageTotals>;
+  /** Hard-deletes every daily usage row for the user; returns how many were removed (US-05). */
+  deleteForUser(userId: string): Promise<number>;
 }

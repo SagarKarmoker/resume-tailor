@@ -120,4 +120,11 @@ export class MongoUsageRepository implements UsageRepository {
       { ...EMPTY_TOTALS },
     );
   }
+
+  async deleteForUser(userId: string): Promise<number> {
+    const oid = userObjectId(userId);
+    if (oid === undefined) return 0;
+    const result = await collection().deleteMany({ userId: oid });
+    return result.deletedCount ?? 0;
+  }
 }

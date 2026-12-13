@@ -144,6 +144,7 @@ export function SessionsPanel() {
                           variant="outline"
                           size="sm"
                           disabled={busy || revokingToken !== undefined}
+                          aria-label={`Revoke session from ${session.ipAddress ?? session.userAgent ?? "unknown device"}`}
                           onClick={() => void revoke(token)}
                         >
                           {busy ? "Signing out…" : "Sign out"}

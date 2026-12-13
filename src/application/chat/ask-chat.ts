@@ -6,7 +6,7 @@ import {
 } from "@/domain/chat/screening";
 import type { BlobStore } from "@/ports/blob-store";
 import type { ChatMessageRecord, ChatRepository, ChatThreadRecord } from "@/ports/chat-repository";
-import type { LlmGateway, LlmMessage } from "@/ports/llm-gateway";
+import type { LlmCompletionRequest, LlmGateway, LlmMessage } from "@/ports/llm-gateway";
 import type { ResumeRecord } from "@/domain/resume/types";
 import type { ResumeRepository } from "@/ports/resume-repository";
 import type { RunRepository } from "@/ports/run-repository";
@@ -30,6 +30,11 @@ export interface AskChatDeps {
   chats: ChatRepository;
   runs: Pick<RunRepository, "findLatestCompletedForResume">;
   gateway: LlmGateway;
+  /**
+   * When present, the completion is streamed through `gateway.stream` and each delta is
+   * forwarded here as it arrives (R-72). The blocked/screened path never calls either.
+   */
+  onDelta?: (text: string) => void;
   model: string;
   blobStore?: BlobStore;
   parse?: (input: {
@@ -220,7 +225,7 @@ export async function askChat(deps: AskChatDeps, input: AskChatInput): Promise<A
     .slice(-MAX_HISTORY_FOR_MODEL)
     .map((entry) => ({ role: entry.role, content: entry.content }));
 
-  const completion = await deps.gateway.complete({
+  const completionRequest: LlmCompletionRequest = {
     model: deps.model,
     messages: [
       {
@@ -234,7 +239,11 @@ export async function askChat(deps: AskChatDeps, input: AskChatInput): Promise<A
       { role: "user", content: message },
     ],
     temperature: 0.2,
-  });
+  };
+  const completion =
+    deps.onDelta !== undefined
+      ? await deps.gateway.stream(completionRequest, deps.onDelta)
+      : await deps.gateway.complete(completionRequest);
 
   const assistantText =
     completion.text.trim().length > 0 ? completion.text.trim() : CHAT_SCOPE_REFUSAL;

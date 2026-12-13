@@ -65,6 +65,16 @@ class FakeUsageRepository implements UsageRepository {
     return { ...next };
   }
 
+  async deleteForUser(userId: string): Promise<number> {
+    let count = 0;
+    for (const [key, row] of [...this.rows.entries()]) {
+      if (row.userId !== userId) continue;
+      this.rows.delete(key);
+      count += 1;
+    }
+    return count;
+  }
+
   async sumSince(userId: string, fromDay: string): Promise<UsageTotals> {
     const totals: UsageTotals = { tokensIn: 0, tokensOut: 0, costUsd: 0, aiRequests: 0 };
     for (const row of this.rows.values()) {

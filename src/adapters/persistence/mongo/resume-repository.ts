@@ -1,3 +1,5 @@
+import type { ObjectId } from "mongodb";
+
 import type { NewResume, ResumeRecord, ResumeStatus } from "@/domain/resume/types";
 import type { ResumeRepository } from "@/ports/resume-repository";
 
@@ -102,6 +104,87 @@ export class MongoResumeRepository implements ResumeRepository {
     await getOrm()
       .orm.resumes.where({ id, userId })
       .update({ status: "archived", deletedAt: when, updatedAt: when });
+  }
+
+  async listForUserIncludingDeleted(userId: string): Promise<ResumeRecord[]> {
+    const rows = await getOrm().orm.resumes.where({ userId }).orderBy({ updatedAt: -1 }).all();
+    return rows.map(toRecord);
+  }
+
+  async softDeleteForUser(userId: string, when: Date): Promise<ResumeRecord[]> {
+    const rows = await getOrm()
+      .orm.resumes.where({ userId, deletedAt: null })
+      .orderBy({ updatedAt: -1 })
+      .all();
+    if (rows.length === 0) return [];
+    await getOrm()
+      .orm.resumes.where({ userId, deletedAt: null })
+      .update({ status: "archived", deletedAt: when, updatedAt: when });
+    return rows.map((row) => ({
+      ...toRecord(row),
+      status: "archived",
+      deletedAt: when,
+      updatedAt: when,
+    }));
+  }
+
+  async listSoftDeletedOlderThan(cutoff: Date, limit = 200): Promise<ResumeRecord[]> {
+    // Range filter (`deletedAt < cutoff`), so this one goes through the native driver like the
+    // run-lock range delete; rows are mapped to the same record shape as the ORM path.
+    type ResumeDoc = {
+      _id: ObjectId;
+      userId: ObjectId;
+      label: string;
+      format: string;
+      fidelity: string;
+      status: string;
+      sourceKey: string;
+      sourceSha256: string;
+      sourceBytes: number;
+      sourceFilename: string;
+      sourceMimeType: string;
+      sectionCount: number;
+      blockCount: number;
+      currentVersionId: ObjectId | null;
+      createdAt: Date;
+      updatedAt: Date;
+      deletedAt: Date | null;
+    };
+    const docs = await getMongoClient()
+      .db(mongoBundle().dbName)
+      .collection<ResumeDoc>("resumes")
+      .find({ deletedAt: { $ne: null, $lt: cutoff } })
+      .sort({ deletedAt: 1 })
+      .limit(Math.min(Math.max(limit, 1), 1000))
+      .toArray();
+    return docs.map((doc) => ({
+      id: String(doc._id),
+      userId: String(doc.userId),
+      label: doc.label,
+      format: doc.format as ResumeRecord["format"],
+      fidelity: doc.fidelity as ResumeRecord["fidelity"],
+      status: doc.status as ResumeStatus,
+      source: {
+        key: doc.sourceKey,
+        sha256: doc.sourceSha256,
+        bytes: Number(doc.sourceBytes),
+        filename: doc.sourceFilename,
+        mimeType: doc.sourceMimeType,
+      },
+      sectionCount: Number(doc.sectionCount),
+      blockCount: Number(doc.blockCount),
+      ...(doc.currentVersionId !== null ? { currentVersionId: String(doc.currentVersionId) } : {}),
+      createdAt: new Date(doc.createdAt),
+      updatedAt: new Date(doc.updatedAt),
+      ...(doc.deletedAt !== null ? { deletedAt: new Date(doc.deletedAt) } : {}),
+    }));
+  }
+
+  async deleteForUser(userId: string): Promise<ResumeRecord[]> {
+    const rows = await getOrm().orm.resumes.where({ userId }).all();
+    if (rows.length === 0) return [];
+    await getOrm().orm.resumes.where({ userId }).delete();
+    return rows.map(toRecord);
   }
 }
 

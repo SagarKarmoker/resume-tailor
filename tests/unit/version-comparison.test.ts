@@ -97,6 +97,10 @@ function depsFor(output: Uint8Array, overrides: Partial<ResumeVersionRecord> = {
     listForUser: async () => [RESUME],
     updateStatus: async () => undefined,
     softDelete: async () => undefined,
+    listForUserIncludingDeleted: async () => [RESUME],
+    softDeleteForUser: async () => [],
+    listSoftDeletedOlderThan: async () => [],
+    deleteForUser: async () => [],
   };
 
   const versions: VersionRepository = {
@@ -106,6 +110,8 @@ function depsFor(output: Uint8Array, overrides: Partial<ResumeVersionRecord> = {
     findForUser: async (userId, id) =>
       userId === version.userId && id === version.id ? version : undefined,
     listForResume: async () => [version],
+    listForUser: async () => [version],
+    deleteForUser: async () => [],
   };
 
   return {

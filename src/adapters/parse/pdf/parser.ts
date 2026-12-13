@@ -53,7 +53,10 @@ export async function parsePdf(
 ): Promise<ReturnType<typeof createParsedDocument>> {
   let pages: string[];
   try {
-    const result = await extractText(bytes, { mergePages: false });
+    // pdf.js transfers the ArrayBuffer to its worker, DETACHING the caller's buffer.
+    // Hand it a copy so the caller's bytes stay usable (upload stores the original after
+    // parsing; the run pipeline stores rendered bytes after the round-trip re-parse).
+    const result = await extractText(bytes.slice(), { mergePages: false });
     pages = result.text;
   } catch (error) {
     throw new AppError(

@@ -173,6 +173,79 @@ restore* above).
 > into a scratch stack and record the duration and failures here. Until that drill
 > passes, backups are unproven.
 
+### Restore drill
+
+`scripts/restore.sh` is the counterpart of `scripts/backup.sh`. It refuses to run without
+`CONFIRM_RESTORE=yes`, verifies the `.sha256` sidecar when present (and refuses when the
+sidecar exists but `sha256sum` is unavailable), restores the database with
+`mongorestore --gzip --drop` into the `mongo` container, and untars the artifacts into
+`/data/artifacts` in the `web` container. It stops and starts nothing. `--drop` replaces
+the restored collections, and untarring writes over existing artifact files without
+deleting files that are absent from the tarball — clear `/data/artifacts` first for a
+pristine restore.
+
+```bash
+CONFIRM_RESTORE=yes scripts/restore.sh 20261213T020000Z            # bare stamp
+CONFIRM_RESTORE=yes scripts/restore.sh job-hunter-backup-20261213T020000Z
+CONFIRM_RESTORE=yes scripts/restore.sh /var/backups/job-hunter     # newest dump in the dir
+CONFIRM_RESTORE=yes BACKUP_DIR=/var/backups/job-hunter scripts/restore.sh 20261213T020000Z
+```
+
+Drill log — one row per drill, filled in when the drill actually runs:
+
+| Date (UTC) | Operator | Backup stamp | Target stack | Duration | Result | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| _not yet executed_ | | | scratch Compose stack | | TODO | First drill: run `scripts/backup.sh`, then the restore above into the scratch stack, hit `/api/health`, download one resume and one version, compare three artifact checksums. The 2026-12-13 QA pass did not execute a drill: the local Mongo is a standalone container, not the Compose `mongo`/`web` services this script targets, and no backup snapshot had been taken. |
+
+## Load smoke & capacity notes
+
+`scripts/load-test.mjs` is a zero-dependency Node smoke script (no k6 needed for a first
+signal): concurrent `fetch` loops alternating `/api/health` and `/` against a running
+server, with a 10-request warmup that is excluded from all numbers. An error is a thrown
+fetch or an HTTP 5xx; the script exits 1 if any error occurred.
+
+```bash
+node scripts/load-test.mjs
+LOAD_BASE_URL=https://app.example.com LOAD_CONCURRENCY=50 LOAD_REQUESTS=1000 node scripts/load-test.mjs
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LOAD_BASE_URL` | `http://127.0.0.1:3000` | Server under test |
+| `LOAD_CONCURRENCY` | `10` | In-flight requests (workers) |
+| `LOAD_REQUESTS` | `200` | Total measured requests (warmup excluded) |
+| `LOAD_TIMEOUT_MS` | `15000` | Per-request timeout |
+
+Output: count, errors, status tally, p50/p95/p99/max latency, req/s, and a per-path
+breakdown. This is a smoke signal only — the release gate remains TC-LOAD-01 (k6,
+100 concurrent users, NFR-01/NFR-02 budgets).
+
+**Local run, 2026-12-13** (dev server via `pnpm dev` with `LLM_PROVIDER=fake` on a shared
+sandbox host — not the production build or the Compose stack, so treat the numbers as a
+lower-bound sanity check, not capacity evidence): base `http://127.0.0.1:3000`,
+concurrency 10, 200 measured requests → 0 errors, all responses 200; p50 150.9 ms,
+p95 193.7 ms, p99 210.8 ms, max 258.8 ms; 67.0 req/s. Per path: `/api/health` p95
+150.2 ms, `/` p95 206.2 ms. Re-run against `pnpm start` (or the release image) on the
+target VPS class before drawing conclusions.
+
+Bottleneck notes from the code, for capacity planning:
+
+- **Long-lived SSE run streams dominate connection occupancy.** A tailoring run holds its
+  connection for the whole pipeline (analysis + rewrite + up to two repair passes; each
+  provider call may take up to `LLM_TIMEOUT_MS`, default 60 s; NFR-01 budgets full-run
+  p95 ≤ 90 s). Concurrent runs, not page reads, are what fill the server.
+- **Per-run LLM latency is provider-side and dominates wall time.** The web tier spends
+  most of a run waiting on the model; the local bottlenecks are parse/render CPU and
+  memory while a run is in flight.
+- **Parsing is CPU-bound** (DOCX/PDF extraction, NFR-01 p95 ≤ 10 s for ≤ 10 pages) and
+  runs on the same host as everything else in the single-VPS Compose deploy
+  (`web` + `mongo` + `redis` + `caddy`), so host CPU/RAM is the ceiling.
+- Sessions and rate limits are externalised (stateless web tier, NFR-02), and the
+  reference sizing baseline is **100 concurrent users per VPS with no >2× latency
+  degradation**. Watch active SSE connections, per-route p95 on the page/health routes
+  via `/api/metrics` (run routes will legitimately exceed read budgets), container
+  memory during parallel parses/renders, and artifact-volume growth (purge job).
+
 ## 🚨 Incident response
 
 | Severity | Definition | Response | Communication |

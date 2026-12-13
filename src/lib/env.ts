@@ -40,6 +40,12 @@ const EnvSchema = z.object({
   RATE_LIMIT_DRIVER: z.enum(["redis", "memory"]).default("redis"),
 
   MAILER_TRANSPORT: z.enum(["log", "smtp", "api"]).default("log"),
+  /**
+   * Account-deletion retention window in days (open decision O-9).
+   * `0` (default) purges everything immediately; `> 0` soft-deletes resumes at request time
+   * and hard-purges the retained data once it is older than this many days.
+   */
+  RETENTION_DAYS: z.coerce.number().int().nonnegative().default(0),
 
   FEATURE_CHAT_APPLY: z.enum(["true", "false"]).default("false"),
   FEATURE_PDF_OUTPUT: z.enum(["true", "false"]).default("true"),

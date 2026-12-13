@@ -100,6 +100,17 @@ gantt
 > Still open: account deletion/purge (O-9), email transport (O-4), storage (O-6), JD upload
 > (O-8), rate-limit scope confirmation (O-11), load/accessibility gates and the restore drill.
 >
+> Final hardening batch: chat replies now stream token-by-token (gateway `stream()` port,
+> OpenAI-compatible SSE parsing, retry only before first delta); regenerate-with-instructions is
+> wired end to end (framed as preferences — the claims validator still decides); chat
+> apply-to-version exists behind `FEATURE_CHAT_APPLY` (default off pending O-10 sign-off);
+> account deletion ships (`DELETE /api/me`, `RETENTION_DAYS` defaults to immediate purge) and
+> verification/reset mail is wired through a log transport (production provider remains O-4);
+> Playwright journeys cover auth, tailoring and chat offline via the scripted fake provider;
+> a load-smoke script and restore script are in `scripts/` (drill execution against Compose
+> services still TODO). The fake provider now scripts the tailoring graph per-role so
+> `LLM_PROVIDER=fake` runs the full pipeline offline.
+>
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).
 

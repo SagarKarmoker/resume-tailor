@@ -37,4 +37,9 @@ export interface LlmCompletion {
 
 export interface LlmGateway {
   complete(request: LlmCompletionRequest): Promise<LlmCompletion>;
+  /**
+   * Streaming completion (R-72): `onDelta` fires for each text chunk as it arrives, and the
+   * resolved completion carries the fully assembled text — the same shape `complete` returns.
+   */
+  stream(request: LlmCompletionRequest, onDelta: (text: string) => void): Promise<LlmCompletion>;
 }

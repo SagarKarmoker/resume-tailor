@@ -114,4 +114,27 @@ export class MongoChatRepository implements ChatRepository {
   async touchThread(threadId: string, updatedAt: Date): Promise<void> {
     await getOrm().orm.threads.where({ id: threadId }).update({ updatedAt });
   }
+
+  async deleteForUser(
+    userId: string,
+  ): Promise<{ threads: ChatThreadRecord[]; messages: ChatMessageRecord[] }> {
+    const threadRows = (await getOrm()
+      .orm.threads.where({ userId })
+      .orderBy({ createdAt: 1 })
+      .all()) as unknown as ThreadRow[];
+    const messageRows = (await getOrm()
+      .orm.chat_messages.where({ userId })
+      .orderBy({ createdAt: 1 })
+      .all()) as unknown as MessageRow[];
+    if (threadRows.length === 0 && messageRows.length === 0) {
+      return { threads: [], messages: [] };
+    }
+    if (messageRows.length > 0) {
+      await getOrm().orm.chat_messages.where({ userId }).delete();
+    }
+    if (threadRows.length > 0) {
+      await getOrm().orm.threads.where({ userId }).delete();
+    }
+    return { threads: threadRows.map(toThread), messages: messageRows.map(toMessage) };
+  }
 }

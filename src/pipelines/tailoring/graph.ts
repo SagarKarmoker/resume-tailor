@@ -30,6 +30,11 @@ import {
 const TailoringState = Annotation.Root({
   document: Annotation<ParsedDocument>(),
   jobDescription: Annotation<string>(),
+  /** Optional user regenerate preferences (US-52, R-62); prompt context only, never facts. */
+  instructions: Annotation<string>({
+    reducer: (_previous, next) => next,
+    default: () => "",
+  }),
   requirements: Annotation<Requirements | null>({
     reducer: (_previous, next) => next,
     default: () => null,
@@ -138,7 +143,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
       model: deps.rewriteModel,
       messages: [
         { role: "system", content: REWRITE_SYSTEM },
-        { role: "user", content: rewriteUser(state.document, requirements) },
+        {
+          role: "user",
+          content: rewriteUser(state.document, requirements, {
+            ...(state.instructions.trim().length > 0 ? { instructions: state.instructions } : {}),
+          }),
+        },
       ],
       json: true,
       temperature: 0.2,
@@ -188,7 +198,13 @@ export function buildTailoringGraph(deps: TailoringDeps) {
         { role: "system", content: REWRITE_SYSTEM },
         {
           role: "user",
-          content: repairUser(state.document, state.requirements, state.violations, state.lastRaw),
+          content: repairUser(
+            state.document,
+            state.requirements,
+            state.violations,
+            state.lastRaw,
+            state.instructions.trim().length > 0 ? state.instructions : undefined,
+          ),
         },
       ],
       json: true,
@@ -256,7 +272,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
 
 export async function runTailoring(
   deps: TailoringDeps,
-  input: { document: ParsedDocument; jobDescription: string; promptVersion?: string },
+  input: {
+    document: ParsedDocument;
+    jobDescription: string;
+    promptVersion?: string;
+    instructions?: string;
+  },
 ): Promise<TailoringResult> {
   if (input.jobDescription.trim().length === 0) {
     throw new AppError("VALIDATION_FAILED", "Paste the job description to tailor against");
@@ -266,6 +287,7 @@ export async function runTailoring(
   const final = await graph.invoke({
     document: input.document,
     jobDescription: input.jobDescription,
+    instructions: (input.instructions ?? "").trim().slice(0, 2_000),
     promptVersion: input.promptVersion ?? PROMPT_VERSION,
   });
 

@@ -11,7 +11,10 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
-    baseURL: process.env.APP_URL ?? "http://127.0.0.1:3000",
+    // localhost, not 127.0.0.1: Next.js dev blocks its client dev resources for the
+    // 127.0.0.1 origin (allowedDevOrigins), so hydration never attaches and client forms
+    // fall back to native submission. Requests to localhost are allowed.
+    baseURL: process.env.APP_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -28,7 +31,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm dev",
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

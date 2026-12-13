@@ -61,6 +61,20 @@ class FakeChatRepository implements ChatRepository {
     const thread = this.threads.find((entry) => entry.id === threadId);
     if (thread) thread.updatedAt = updatedAt;
   }
+
+  async deleteForUser(
+    userId: string,
+  ): Promise<{ threads: ChatThreadRecord[]; messages: ChatMessageRecord[] }> {
+    const threads = this.threads.filter((thread) => thread.userId === userId);
+    const messages = this.messages.filter((message) => message.userId === userId);
+    this.threads.splice(0, this.threads.length, ...this.threads.filter((t) => t.userId !== userId));
+    this.messages.splice(
+      0,
+      this.messages.length,
+      ...this.messages.filter((m) => m.userId !== userId),
+    );
+    return { threads, messages };
+  }
 }
 
 function resumeRecord(): ResumeRecord {
@@ -121,6 +135,10 @@ function makeDeps(
     listForUser: async () => (resume !== undefined ? [resume] : []),
     updateStatus: () => Promise.reject(new Error("not used")),
     softDelete: () => Promise.reject(new Error("not used")),
+    listForUserIncludingDeleted: () => Promise.reject(new Error("not used")),
+    softDeleteForUser: () => Promise.reject(new Error("not used")),
+    listSoftDeletedOlderThan: () => Promise.reject(new Error("not used")),
+    deleteForUser: () => Promise.reject(new Error("not used")),
   };
 
   return {

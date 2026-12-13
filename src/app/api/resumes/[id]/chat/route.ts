@@ -26,9 +26,10 @@ import { eventStreamResponse, sseBytes, sseFrame } from "@/lib/sse";
  * Resume chat (US-60–US-63, R-70–R-76).
  *
  * Thin edge over `askChat`: auth, body validation, the AI rate limit, then JSON — or, when the
- * client asks for `text/event-stream`, one `delta` frame with the assistant text followed by a
- * `done` frame carrying the same payload. The gateway's `complete()` is non-streaming, so a
- * single delta is the correct MVP shape.
+ * client asks for `text/event-stream`, one `delta` frame per streamed chunk as the model emits
+ * it (R-72), followed by a `done` frame carrying the same payload as the JSON response. Every
+ * payload also carries `canApply` (thread sibling field): whether the chat-apply feature flag
+ * is on, so the client can offer apply-to-version only when the server will accept it (US-64).
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,16 +57,22 @@ function buildUsageService(requestId: string, userId: string): UsageService {
   });
 }
 
-function buildDeps(): AskChatDeps {
+function buildDeps(onDelta?: (text: string) => void): AskChatDeps {
   return {
     resumes: new MongoResumeRepository(),
     chats: new MongoChatRepository(),
     runs: new MongoRunRepository(),
     gateway: getLlmGateway(),
+    ...(onDelta !== undefined ? { onDelta } : {}),
     model: serverEnv().LLM_MODEL_REWRITE,
     blobStore: getBlobStore(),
     parse: (input) => createParserFor(input.filename, input.mimeType).parse(input),
   };
+}
+
+/** Whether chat can create a version (US-64): surfaced to the client as `canApply`. */
+function chatApplyEnabled(): boolean {
+  return serverEnv().FEATURE_CHAT_APPLY === "true";
 }
 
 function serializeThread(thread: AskChatOutput["thread"]) {
@@ -90,6 +97,7 @@ function serializeMessage(message: AskChatOutput["userMessage"]) {
 function serializeResult(result: AskChatOutput) {
   return {
     thread: serializeThread(result.thread),
+    canApply: chatApplyEnabled(),
     userMessage: serializeMessage(result.userMessage),
     assistantMessage: serializeMessage(result.assistantMessage),
     usage: result.usage,
@@ -177,7 +185,12 @@ export const POST = handler(
 
         void (async () => {
           try {
-            const result = await askChat(buildDeps(), input);
+            // Each streamed chunk becomes one `delta` frame as it arrives (R-72); the done
+            // frame below carries the persisted messages and usage.
+            const result = await askChat(
+              buildDeps((text) => send("delta", { content: text })),
+              input,
+            );
             // Same rule as the JSON path: record real model calls only, and never let an
             // accounting failure replace a completed answer with an error event.
             if (!result.blocked) {
@@ -194,7 +207,11 @@ export const POST = handler(
                 );
               }
             }
-            send("delta", { content: result.assistantMessage.content });
+            // A screened/blocked reply never streams (no model call), so emit its single
+            // refusal as one delta to keep the stream client's append logic uniform.
+            if (result.blocked) {
+              send("delta", { content: result.assistantMessage.content });
+            }
             send("done", serializeResult(result));
           } catch (error) {
             const { body: failure } = toPublicError(error, requestId);
@@ -243,6 +260,7 @@ export const GET = handler(
     return jsonOk(
       {
         thread: result.thread ? serializeThread(result.thread) : null,
+        canApply: chatApplyEnabled(),
         messages: result.messages.map(serializeMessage),
       },
       { requestId },
