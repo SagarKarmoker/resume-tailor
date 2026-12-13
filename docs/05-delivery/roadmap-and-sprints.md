@@ -75,7 +75,9 @@ gantt
 > and PDF re-render, run persistence and streaming are next. Runs are now persisted end to end:
 > `POST /api/runs` takes the lock, records the run before the model call, renders, re-parses,
 > stores the version and points the resume at it; the UI reviews each accepted change and offers a
-> checksum-verified download. DOCX in-place and PDF re-render are the remaining renderers.
+> checksum-verified download. DOCX renders in place at the XML level: a live run changed one
+> bullet and left the other 16 package parts byte-identical. PDF re-render is the remaining
+> renderer.
 >
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).

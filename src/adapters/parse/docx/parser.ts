@@ -212,7 +212,6 @@ export async function parseDocx(
   const sections: RawSection[] = [];
   let current: RawSection = { title: "Resume", blocks: [] };
   let paragraphIndex = 0;
-  let tableIndex = 0;
 
   const push = (block: RawBlock, opensSection: boolean): void => {
     if (!opensSection) {
@@ -231,7 +230,7 @@ export async function parseDocx(
     current = { title: block.text, blocks: [block] };
   };
 
-  const handleParagraph = (paragraph: Wrapper, path: string): void => {
+  const handleParagraph = (paragraph: Wrapper, path: string, forcedType?: BlockType): void => {
     const info = readParagraph(paragraph, styles);
     if (info.text.trim().length === 0) return;
 
@@ -250,11 +249,13 @@ export async function parseDocx(
       });
     }
 
-    const type: BlockType = info.heading
-      ? "heading"
-      : info.listLevel !== undefined || /^\s*[-•·▪◦]\s+/.test(info.text)
-        ? "list-item"
-        : "paragraph";
+    const type: BlockType =
+      forcedType ??
+      (info.heading
+        ? "heading"
+        : info.listLevel !== undefined || /^\s*[-•·▪◦]\s+/.test(info.text)
+          ? "list-item"
+          : "paragraph");
 
     push(
       {
@@ -264,29 +265,21 @@ export async function parseDocx(
         ref: path,
         hint: hintOf(info),
       },
-      type === "heading" && (info.headingLevel ?? 1) <= 1,
+      type === "heading" && (info.headingLevel ?? 1) <= 1 && forcedType === undefined,
     );
   };
 
-  const handleTable = (table: Wrapper, tableNumber: number): void => {
-    findDescendants(table, "w:tr").forEach((row, rowIndex) => {
-      childrenOf(row, "w:tc").forEach((cell, cellIndex) => {
-        findDescendants(cell, "w:p").forEach((paragraph, cellParagraphIndex) => {
-          const info = readParagraph(paragraph, styles);
-          if (info.text.trim().length === 0) return;
-          push(
-            {
-              type: "table-cell",
-              text: info.text,
-              path: DOCUMENT_PATH,
-              ref: `tbl${tableNumber}tr${rowIndex}tc${cellIndex}p${cellParagraphIndex}`,
-              hint: hintOf(info),
-            },
-            false,
-          );
-        });
-      });
-    });
+  const handleTable = (table: Wrapper): void => {
+    for (const row of findDescendants(table, "w:tr")) {
+      for (const cell of childrenOf(row, "w:tc")) {
+        for (const paragraph of findDescendants(cell, "w:p")) {
+          // Table paragraphs share the document-wide paragraph counter so a renderer can address
+          // every paragraph by its position in word/document.xml.
+          handleParagraph(paragraph, `p${paragraphIndex}`, "table-cell");
+          paragraphIndex += 1;
+        }
+      }
+    }
   };
 
   const walk = (container: Wrapper): void => {
@@ -295,8 +288,7 @@ export async function parseDocx(
         handleParagraph(node, `p${paragraphIndex}`);
         paragraphIndex += 1;
       } else if (tag === "w:tbl") {
-        handleTable(node, tableIndex);
-        tableIndex += 1;
+        handleTable(node);
       } else if (tag === "w:sdt") {
         warn({
           code: "DOCX_CONTENT_CONTROL_UNWRAPPED",
