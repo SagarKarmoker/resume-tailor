@@ -61,7 +61,7 @@ flowchart TB
 
 | Threat | Scenario | Control | Requirement |
 | --- | --- | --- | --- |
-| **Spoofing** | Credential stuffing, session theft | 10-character minimum, generic errors, 5/min auth limit, httpOnly+Secure cookies, revocation on password change | R-01, R-02, R-06, R-09 |
+| **Spoofing** | Credential stuffing, session theft | 12-character minimum, generic errors, 5/min auth limit per IP (Redis per-email pending), httpOnly+Secure cookies, revocation on password change | R-01, R-02, R-06, R-09 |
 | **Tampering** | User edits another user's resume or version via ID guess | ObjectId plus mandatory `userId` filter on every query; foreign IDs return `404` | R-07 |
 | **Tampering** | Artifact mutated on disk | SHA-256 verified on read; immutable source artifact; write-then-rename | NFR-08 |
 | **Repudiation** | User denies deleting data | Audit events without PII for auth and deletion actions | R-08 |

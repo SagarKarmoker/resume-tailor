@@ -27,7 +27,9 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Artifact store (checksum, atomic write, traversal guard) | ✅ |
 | Prisma 8 data contract, `db update`, Mongo repositories, run lock | ✅ 5 integration tests |
 | Health probe with database + storage checks | ✅ |
-| Accounts, session, upload routes, AI pipeline | ⏭️ next |
+| Email + password auth, session guard, auth pages | ✅ |
+| Resume upload API and library UI (parse on upload, original stored unchanged) | ✅ 4 integration tests |
+| Tailoring runs, chat and rendered downloads | ⏭️ next |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained
@@ -71,7 +73,7 @@ docker compose -f docker/compose.yml --profile tools run --rm migrate
 | `pnpm lint` | ESLint, including module-boundary rules |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm test:unit` | Vitest unit suite |
-| `pnpm test:integration` | Persistence tests against a real MongoDB (needs `TEST_DATABASE_URL`) |
+| `pnpm test:integration` | Persistence and upload tests against a real MongoDB (needs `TEST_DATABASE_URL`) |
 | `pnpm prisma:emit` | Re-emit `prisma/schema.json` + `schema.d.ts` from the contract |
 | `pnpm db:update` / `pnpm db:status` | Apply the contract; show the signed contract hash |
 | `pnpm test:e2e` / `pnpm test:smoke` | Playwright journeys and smoke subset |

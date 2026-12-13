@@ -64,6 +64,9 @@ gantt
 > Persistence: **O-12 closed** — Prisma 8 RC + MongoDB ([ADR-0010](../03-process/adr/0010-prisma8-mongodb.md)).
 > The contract, repositories, run lock and integration suite are in place (US-15, US-24, US-46 lock).
 >
+> Accounts and ingest: email + password auth with a session guard (US-01, US-02, US-04, US-05),
+> and the upload path with parse-on-upload, artifact storage and the resume library (US-20, US-26).
+>
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).
 

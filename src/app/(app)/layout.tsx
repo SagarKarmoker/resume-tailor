@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { FileStack, MessageSquare, Settings } from "lucide-react";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Badge } from "@/components/ui/badge";
+import { requirePageUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
 
 const navigation = [
   { href: "/resumes", label: "Resumes", icon: FileStack, available: true },
@@ -9,7 +13,9 @@ const navigation = [
   { href: "/settings", label: "Settings", icon: Settings, available: false },
 ] as const;
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await requirePageUser();
+
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="flex shrink-0 flex-col gap-6 border-b border-border px-4 py-4 lg:w-64 lg:border-b-0 lg:border-r lg:px-5 lg:py-6">
@@ -42,6 +48,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             ),
           )}
         </nav>
+        <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4">
+          <p className="truncate px-3 text-xs text-muted-foreground" title={user.email}>
+            {user.email}
+          </p>
+          <SignOutButton />
+        </div>
       </aside>
       <main className="flex-1 px-4 py-6 sm:px-8">{children}</main>
     </div>

@@ -30,23 +30,23 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 
 | Requirement | Design element | Test(s) | Story | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| R-01 sign-up | `lib/auth.ts`, `/api/auth/[...all]` | TC-AUTH-01, TC-AUTH-02 | US-01 | 1 | ✅ Designed |
-| R-02 session | better-auth session config | TC-AUTH-01 | US-02 | 1 | ✅ Designed |
+| R-01 sign-up | `lib/auth.ts`, `/api/auth/[...all]` | TC-AUTH-01, TC-AUTH-02 | US-01 | 1 | ✅ Implemented |
+| R-02 session | better-auth session config | TC-AUTH-01 | US-02 | 1 | ✅ Implemented |
 | R-03 verification | `AUTH_REQUIRE_VERIFICATION` flag, mailer port | TC-AUTH-01 (flag variant) | US-01 | 2 | ⚠️ Blocked by O-4 |
-| R-04 reset | mailer port, reset handler | TC-AUTH-03 | US-03 | 1 | ✅ Designed |
-| R-05 hashing | better-auth core | TC-AUTH-01 | US-01 | 1 | ✅ Designed |
-| R-06 auth limits | Redis limiter, per IP+email | TC-LIM-01 (auth variant) | US-02 | 1 | ✅ Designed |
-| R-07 isolation | `requireUser`, repository filters | TC-AUTH-05 | US-01–US-21 | 1–3 | ✅ Designed |
+| R-04 reset | mailer port, reset handler | TC-AUTH-03 | US-03 | 1 | 🟡 Endpoint available; transport blocked by O-4 |
+| R-05 hashing | better-auth core | TC-AUTH-01 | US-01 | 1 | ✅ Implemented |
+| R-06 auth limits | better-auth built-in limits; Redis per IP+email planned | TC-LIM-01 (auth variant) | US-02 | 1 | 🟡 Per-IP implemented; per-email pending |
+| R-07 isolation | `requireUser`, repository filters | TC-AUTH-05, TC-INT-02 | US-01–US-21 | 1–3 | ✅ Implemented |
 | R-08 deletion | purge job, `DELETE /api/me` | TC-AUTH-06 | US-05 | 6 | ⚠️ Retention O-9 |
-| R-09 session revocation | session repository, password hook | TC-AUTH-04 | US-04 | 5 | ✅ Designed |
-| R-10 upload | `/api/resumes`, manifest validation | TC-UP-01, TC-UP-02 | US-20 | 2 | ✅ Designed |
+| R-09 session revocation | better-auth sign-out, session collection | TC-AUTH-04 | US-04 | 5 | ✅ Implemented |
+| R-10 upload | `POST /api/resumes`, `uploadResume` use case | TC-UP-01, TC-UP-02, TC-INT-06 | US-20 | 2 | ✅ Implemented |
 | R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload route pending |
 | R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Implemented |
 | R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Implemented |
 | R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Implemented |
 | R-15 resume record | `Resume` model, status machine | TC-PARSE-05, TC-INT-01 | US-21 | 2 | ✅ Implemented |
-| R-16 hostile files | manifest validation, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Designed |
-| R-17 resume library | `/api/resumes` CRUD, UI list | TC-UP-03, TC-INT-03 | US-26 | 3 | 🟡 Repository implemented; route and UI pending |
+| R-16 hostile files | upload rules, content-length guard, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Implemented |
+| R-17 resume library | `GET /api/resumes`, resume list UI | TC-UP-03, TC-INT-03 | US-26 | 3 | ✅ Implemented |
 | R-18 parse sandbox | timeout + memory caps | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
 | R-19 quotas | quota service, `UsageDaily` | TC-UP-02 (variant) | US-26 | 3 | ⚠️ Test gap |
 | R-20 JD paste | `/api/job-descriptions` | TC-JD-01 | US-30 | 2 | ✅ Designed |

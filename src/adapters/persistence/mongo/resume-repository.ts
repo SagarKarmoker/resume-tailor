@@ -42,6 +42,7 @@ function toRecord(row: ResumeRow): ResumeRecord {
 export class MongoResumeRepository implements ResumeRepository {
   async create(input: NewResume): Promise<ResumeRecord> {
     const row = await getOrm().orm.resumes.create({
+      ...(input.id !== undefined ? { id: input.id } : {}),
       userId: input.userId,
       label: input.label,
       format: input.format,

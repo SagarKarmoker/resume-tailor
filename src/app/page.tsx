@@ -99,10 +99,8 @@ export default function HomePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Sprint 1 status</CardTitle>
-            <CardDescription>
-              What is live in this build, and what is still blocked.
-            </CardDescription>
+            <CardTitle className="text-base">Build status</CardTitle>
+            <CardDescription>What is live in this build, and what is still ahead.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-3">
@@ -118,12 +116,19 @@ export default function HomePage() {
               <Badge variant="success">done</Badge>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span>Accounts, persistence and uploads</span>
-              <Badge variant="warning">blocked</Badge>
+              <span>Accounts, sessions and resume uploads</span>
+              <Badge variant="success">done</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>MongoDB persistence and the data contract</span>
+              <Badge variant="success">done</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>Tailoring runs, chat and downloads</span>
+              <Badge variant="warning">next</Badge>
             </div>
             <p className="text-muted-foreground">
-              Blocked by an open decision: MongoDB support moved out of the stable Prisma line, so
-              the ORM choice must be confirmed before the data layer is written.
+              Renderers wait on the format decisions (O-1–O-3); the run pipeline is the next sprint.
             </p>
           </CardContent>
         </Card>
