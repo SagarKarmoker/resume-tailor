@@ -89,6 +89,16 @@ export default async function VersionComparisonPage({
           resume.source.mimeType,
         ).catch(() => undefined);
 
+  // Before-preview (R-58): the untouched original, parsed from its stored bytes.
+  const originalTextPreviewBlocks =
+    version.format === "pdf"
+      ? undefined
+      : await loadOriginalTextPreviewBlocks(
+          resume.source.key,
+          resume.source.filename,
+          resume.source.mimeType,
+        ).catch(() => undefined);
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">
       <div className="flex flex-col gap-1">
@@ -135,36 +145,105 @@ export default async function VersionComparisonPage({
         The original file is unchanged and always available.
       </Alert>
 
-      {version.format === "pdf" ? (
-        <div className="rounded-xl border border-border bg-card p-2 shadow-card">
-          <iframe
-            title="Version preview"
-            src={`/api/versions/${version.id}?inline=1`}
-            className="h-[70vh] w-full rounded-lg border-0 bg-card"
-            sandbox="allow-same-origin"
-          />
-        </div>
-      ) : (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-6">
-          <h2 className="text-base font-semibold">Text preview</h2>
-          {textPreviewBlocks !== undefined && textPreviewBlocks.length > 0 ? (
-            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-xs leading-relaxed break-words">
-              {textPreviewBlocks
-                .map((block) => block.text)
-                .filter((text) => text.length > 0)
-                .join("\n\n")}
-            </pre>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Text preview is unavailable for this version. Use Download to open the file.
-            </p>
-          )}
-        </section>
-      )}
+      <section aria-labelledby="preview-heading" className="flex flex-col gap-3">
+        <h2 id="preview-heading" className="text-base font-semibold">
+          Preview — before &amp; after
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Your original file beside the tailored version, in the same format.
+        </p>
+        {version.format === "pdf" ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <figure className="flex flex-col gap-2">
+              <figcaption className="text-sm font-medium">Before — original</figcaption>
+              <div className="rounded-xl border border-border bg-card p-2 shadow-card">
+                <iframe
+                  title="Original preview"
+                  src={`/api/resumes/${id}/original?inline=1`}
+                  className="h-[60vh] w-full rounded-lg border-0 bg-card"
+                  sandbox="allow-same-origin"
+                />
+              </div>
+            </figure>
+            <figure className="flex flex-col gap-2">
+              <figcaption className="text-sm font-medium">After — tailored version</figcaption>
+              <div className="rounded-xl border border-border bg-card p-2 shadow-card">
+                <iframe
+                  title="Version preview"
+                  src={`/api/versions/${version.id}?inline=1`}
+                  className="h-[60vh] w-full rounded-lg border-0 bg-card"
+                  sandbox="allow-same-origin"
+                />
+              </div>
+            </figure>
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section
+              aria-label="Original preview"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-6"
+            >
+              <h3 className="text-sm font-medium">Before — original</h3>
+              {originalTextPreviewBlocks !== undefined && originalTextPreviewBlocks.length > 0 ? (
+                <pre className="max-h-[60vh] flex-1 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-xs leading-relaxed break-words">
+                  {originalTextPreviewBlocks
+                    .map((block) => block.text)
+                    .filter((text) => text.length > 0)
+                    .join("\n\n")}
+                </pre>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Text preview is unavailable for the original file. Use Download to open it.
+                </p>
+              )}
+              <a
+                href={`/api/resumes/${id}/original`}
+                className="text-sm text-primary underline-offset-4 hover:underline"
+              >
+                Download original
+              </a>
+            </section>
+            <section
+              aria-label="Tailored version preview"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-6"
+            >
+              <h3 className="text-sm font-medium">After — tailored version</h3>
+              {textPreviewBlocks !== undefined && textPreviewBlocks.length > 0 ? (
+                <pre className="max-h-[60vh] flex-1 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-xs leading-relaxed break-words">
+                  {textPreviewBlocks
+                    .map((block) => block.text)
+                    .filter((text) => text.length > 0)
+                    .join("\n\n")}
+                </pre>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Text preview is unavailable for this version. Use Download to open the file.
+                </p>
+              )}
+              <a
+                href={`/api/versions/${version.id}`}
+                className="text-sm text-primary underline-offset-4 hover:underline"
+              >
+                Download tailored version
+              </a>
+            </section>
+          </div>
+        )}
+      </section>
 
       <VersionDiff diff={diff} />
     </div>
   );
+}
+
+async function loadOriginalTextPreviewBlocks(
+  sourceKey: string,
+  filename: string,
+  mimeType: string,
+) {
+  const bytes = await getBlobStore().get(sourceKey);
+  const parsed = await createParserFor(filename, mimeType).parse({ filename, mimeType, bytes });
+  return allBlocks(parsed).slice(0, 40);
 }
 
 async function loadTextPreviewBlocks(

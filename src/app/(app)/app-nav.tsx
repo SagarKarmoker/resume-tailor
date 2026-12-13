@@ -41,7 +41,8 @@ export function AppNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile"
             className={cn(
               "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium hover:bg-accent sm:px-3",
               active && "bg-accent text-accent-foreground",
-              isMobile && "shrink-0 whitespace-nowrap",
+              // Compact mobile row: icons hide on very small screens so all four fit.
+              isMobile && "shrink-0 whitespace-nowrap max-sm:[&_svg]:hidden",
             )}
           >
             <Icon aria-hidden className="size-4" />

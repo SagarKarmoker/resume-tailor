@@ -89,7 +89,11 @@ export default async function ChatPage({
           </nav>
 
           <div className="min-w-0">
-            <ChatPanel key={selected.id} resumeId={selected.id} />
+            <ChatPanel
+              key={selected.id}
+              resumeId={selected.id}
+              className="max-h-[calc(100dvh-220px)]"
+            />
           </div>
         </div>
       )}

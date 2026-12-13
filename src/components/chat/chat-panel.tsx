@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { Bot, Loader2, MessagesSquare, Send, Sparkles } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,12 @@ function formatTime(value: string | undefined): string | undefined {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : timeFormat.format(date);
 }
+
+const SUGGESTIONS = [
+  "What gaps does my resume have for this posting?",
+  "Explain the biggest change you made",
+  "How well does this resume match the job?",
+] as const;
 
 /**
  * Resume chat panel (US-60).
@@ -114,8 +120,16 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
   }, [resumeId]);
 
   useEffect(() => {
+    // Only follow the conversation once it has content; scrolling on mount would
+    // shift the empty state up under the panel header.
+    if (messages.length === 0) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, pending, loadingHistory]);
+
+  // Reset the auto-grown composer height once the draft is cleared (after send).
+  useEffect(() => {
+    if (draft === "" && inputRef.current) inputRef.current.style.height = "auto";
+  }, [draft]);
 
   async function sendMessage(text: string) {
     const message = text.trim();
@@ -219,17 +233,25 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
   }
 
   return (
-    <Card className={cn("shadow-card", className)}>
-      <CardHeader>
-        <CardTitle className="text-base">Discuss this resume</CardTitle>
-        <CardDescription>
-          Answers are grounded in your resume and job description.{" "}
-          {canApply
-            ? "Applying a suggestion creates a new version; your original stays unchanged."
-            : "Chat edits don't modify your file."}
-        </CardDescription>
+    <Card className={cn("flex max-h-[720px] flex-col shadow-card", className)}>
+      <CardHeader className="flex shrink-0 flex-row items-start gap-3">
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-accent text-foreground"
+        >
+          <MessagesSquare className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <CardTitle className="text-base">Discuss this resume</CardTitle>
+          <CardDescription>
+            Answers are grounded in your resume and job description.{" "}
+            {canApply
+              ? "Applying a suggestion creates a new version; your original stays unchanged."
+              : "Chat edits don't modify your file."}
+          </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
         {loadError !== undefined ? (
           <Alert variant="destructive" title="Conversation could not be loaded">
             {loadError}
@@ -240,7 +262,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
           role="log"
           aria-live="polite"
           aria-label="Chat history"
-          className="flex max-h-[480px] min-h-40 flex-col gap-3 overflow-y-auto pr-1"
+          className="min-h-40 flex-1 overflow-y-auto pr-1"
         >
           {loadingHistory ? (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -248,90 +270,139 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
               Loading conversation…
             </p>
           ) : messages.length === 0 && !pending ? (
-            <p className="px-2 py-10 text-center text-sm text-muted-foreground">
-              No messages yet. Ask about fit, gaps, or wording in this resume.
-            </p>
+            <div className="flex flex-col items-center gap-3.5 px-4 pt-8 pb-6 text-center">
+              <span
+                aria-hidden
+                className="flex size-11 items-center justify-center rounded-full border border-border bg-accent text-muted-foreground"
+              >
+                <MessagesSquare className="size-5" />
+              </span>
+              <p className="max-w-xs text-sm text-muted-foreground">
+                No messages yet. Ask about fit, gaps, or wording in this resume.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {SUGGESTIONS.map((suggestion) => (
+                  <Button
+                    key={suggestion}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => void sendMessage(suggestion)}
+                  >
+                    {suggestion}
+                  </Button>
+                ))}
+              </div>
+            </div>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-5 py-1">
               {messages.map((message) => {
                 const isUser = message.role === "user";
                 const time = formatTime(message.createdAt);
                 return (
-                  <li
-                    key={message.id}
-                    className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}
-                  >
-                    <div
-                      className={cn(
-                        "max-w-[85%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm",
-                        isUser
-                          ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
-                          : "rounded-2xl rounded-bl-md border border-border bg-muted text-foreground",
-                      )}
-                    >
-                      <span className="sr-only">{isUser ? "You" : "Assistant"}: </span>
-                      <p>{message.content}</p>
-                    </div>
-                    {time !== undefined ? (
-                      <p className="px-1 text-[11px] text-muted-foreground">
-                        <time dateTime={message.createdAt}>{time}</time>
-                      </p>
-                    ) : null}
-                    {!isUser && canApply ? (
-                      appliedMessageIds.has(message.id) ? (
-                        <p className="px-1 text-xs text-muted-foreground">
-                          New version created —{" "}
-                          <a href="#versions-heading" className="underline underline-offset-2">
-                            refresh to see it in Versions
-                          </a>
-                          .
-                        </p>
-                      ) : (
-                        <div className="flex flex-col gap-2">
-                          <div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={applyingMessageId !== undefined}
-                              onClick={() => void applyMessage(message)}
-                            >
-                              {applyingMessageId === message.id ? (
-                                <Loader2 aria-hidden className="animate-spin" />
-                              ) : null}
-                              {applyingMessageId === message.id
-                                ? "Applying…"
-                                : "Apply as new version"}
-                            </Button>
+                  <li key={message.id}>
+                    {isUser ? (
+                      <div className="flex flex-col items-end gap-1">
+                        <div className="max-w-[85%] rounded-[16px] rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-primary-foreground">
+                          <span className="sr-only">You: </span>
+                          <p>{message.content}</p>
+                        </div>
+                        {time !== undefined ? (
+                          <p className="px-1 text-[11px] tabular-nums text-muted-foreground">
+                            <time dateTime={message.createdAt}>{time}</time>
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="flex gap-3">
+                        <span
+                          aria-hidden
+                          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-accent text-foreground"
+                        >
+                          <Bot className="size-3.5" />
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <div className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-foreground">
+                            <span className="sr-only">Assistant: </span>
+                            <p>{message.content}</p>
                           </div>
-                          {applyErrors[message.id] !== undefined ? (
-                            <Alert variant="destructive">{applyErrors[message.id]}</Alert>
+                          {time !== undefined ? (
+                            <p className="text-[11px] tabular-nums text-muted-foreground">
+                              <time dateTime={message.createdAt}>{time}</time>
+                            </p>
+                          ) : null}
+                          {canApply ? (
+                            appliedMessageIds.has(message.id) ? (
+                              <p className="text-xs text-muted-foreground">
+                                New version created —{" "}
+                                <a
+                                  href="#versions-heading"
+                                  className="underline underline-offset-2"
+                                >
+                                  refresh to see it in Versions
+                                </a>
+                                .
+                              </p>
+                            ) : (
+                              <div className="flex flex-col gap-2">
+                                <div>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={applyingMessageId !== undefined}
+                                    onClick={() => void applyMessage(message)}
+                                  >
+                                    {applyingMessageId === message.id ? (
+                                      <Loader2 aria-hidden className="animate-spin" />
+                                    ) : (
+                                      <Sparkles aria-hidden />
+                                    )}
+                                    {applyingMessageId === message.id
+                                      ? "Applying…"
+                                      : "Apply as new version"}
+                                  </Button>
+                                </div>
+                                {applyErrors[message.id] !== undefined ? (
+                                  <Alert variant="destructive">{applyErrors[message.id]}</Alert>
+                                ) : null}
+                              </div>
+                            )
                           ) : null}
                         </div>
-                      )
-                    ) : null}
+                      </div>
+                    )}
                   </li>
                 );
               })}
               {pending ? (
-                <li className="flex justify-start">
-                  <p
-                    role="status"
-                    className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-muted px-3.5 py-2.5 text-sm text-foreground"
-                  >
-                    <span className="flex items-center gap-1" aria-hidden>
-                      <span className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse" />
-                      <span
-                        className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
-                        style={{ animationDelay: "150ms" }}
-                      />
-                      <span
-                        className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
-                        style={{ animationDelay: "300ms" }}
-                      />
+                <li>
+                  <div className="flex gap-3">
+                    <span
+                      aria-hidden
+                      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-accent text-foreground"
+                    >
+                      <Bot className="size-3.5" />
                     </span>
-                    Thinking…
-                  </p>
+                    <p
+                      role="status"
+                      className="flex items-center gap-3 pt-1.5 text-sm text-muted-foreground"
+                    >
+                      <span className="flex items-center gap-1" aria-hidden>
+                        <span className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse" />
+                        <span
+                          className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
+                          style={{ animationDelay: "150ms" }}
+                        />
+                        <span
+                          className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
+                          style={{ animationDelay: "300ms" }}
+                        />
+                      </span>
+                      Thinking…
+                    </p>
+                  </div>
                 </li>
               ) : null}
             </ul>
@@ -346,13 +417,13 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
         ) : null}
 
         <form
-          className="flex flex-col gap-2 border-t border-border pt-3"
+          className="shrink-0 border-t border-border pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             void sendMessage(draft);
           }}
         >
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-2 rounded-[16px] border border-input bg-background p-2 transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Label htmlFor="chat-message" className="sr-only">
                 Message
@@ -361,12 +432,17 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                 ref={inputRef}
                 id="chat-message"
                 name="message"
-                rows={3}
+                rows={1}
                 value={draft}
                 disabled={pending}
                 placeholder="Ask about this resume…"
-                className="w-full resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 onChange={(event) => setDraft(event.target.value)}
+                onInput={(event) => {
+                  const target = event.currentTarget;
+                  target.style.height = "auto";
+                  target.style.height = `${Math.min(target.scrollHeight, 160)}px`;
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
@@ -384,7 +460,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
               {pending ? "Sending…" : "Send"}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="px-1 pt-2 text-[11px] text-muted-foreground">
             Enter to send · Shift+Enter for a new line
           </p>
         </form>

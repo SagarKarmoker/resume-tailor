@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = handler(
-  async (_request, context: { params: Promise<{ id: string }> }, requestId) => {
+  async (request, context: { params: Promise<{ id: string }> }, requestId) => {
     const user = await requireUser();
     const { id } = await context.params;
 
@@ -32,12 +32,15 @@ export const GET = handler(
     }
 
     const filename = resume.source.filename.replace(/["\r\n]/g, "_");
+    // ?inline=1 serves the original inline (before-preview on the version page);
+    // the default remains a download attachment.
+    const inline = new URL(request.url).searchParams.get("inline") === "1";
 
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: {
-        "content-type": "application/octet-stream",
-        "content-disposition": `attachment; filename="${filename}"`,
+        "content-type": inline ? resume.source.mimeType : "application/octet-stream",
+        "content-disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
         "content-length": String(bytes.byteLength),
         "x-request-id": requestId,
         "cache-control": "private, no-store",
