@@ -100,7 +100,7 @@ function skillVocabulary(requirements: Requirements): string[] {
 
 export function buildTailoringGraph(deps: TailoringDeps) {
   const maxRepairPasses = deps.maxRepairPasses ?? 2;
-  const maxOutputTokens = deps.maxOutputTokens ?? 4_000;
+  const maxOutputTokens = deps.maxOutputTokens ?? 8_000;
 
   const analyze = async (state: TailoringStateType) => {
     emitProgress(deps.onProgress, {
@@ -117,7 +117,9 @@ export function buildTailoringGraph(deps: TailoringDeps) {
       ],
       json: true,
       temperature: 0,
-      maxTokens: 1_000,
+      // Reasoning models spend part of the budget thinking; 1000 was too small and
+      // produced finish_reason "length" with no JSON on larger postings.
+      maxTokens: 4_000,
     });
 
     return {

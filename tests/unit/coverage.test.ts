@@ -137,6 +137,68 @@ describe("analyzeCoverage", () => {
     expect(analysis.coverage).toEqual([]);
   });
 
+  it("matches multi-word terms by word set when the exact phrase is absent", () => {
+    const sections: RawSection[] = [
+      {
+        title: "Experience",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Senior backend engineer with 7 years of experience in APIs",
+            path: "x",
+          },
+          { type: "list-item", text: "Terraform basics and Docker", path: "x" },
+        ],
+      },
+    ];
+    const document = createParsedDocument({
+      format: "docx",
+      fidelity: "high",
+      sections,
+      bytes: 256,
+      parser: "test",
+      parserVersion: "1",
+    });
+
+    const analysis = analyzeCoverage(document, {
+      must: ["backend experience", "infrastructure as code"],
+      nice: [],
+    });
+
+    // Both words present in one block, though not as the exact phrase.
+    expect(analysis.coverage[0]).toMatchObject({ term: "backend experience", covered: true });
+    // "infrastructure" appears nowhere, so the word-set fallback stays honest.
+    expect(analysis.coverage[1]).toMatchObject({ term: "infrastructure as code", covered: false });
+    expect(analysis.gaps).toEqual(["infrastructure as code"]);
+  });
+
+  it("stems long term words by prefix (migrations evidenced by migrating)", () => {
+    const sections: RawSection[] = [
+      {
+        title: "Experience",
+        blocks: [
+          {
+            type: "list-item",
+            text: "Led migrating the claims service to three services",
+            path: "x",
+          },
+        ],
+      },
+    ];
+    const document = createParsedDocument({
+      format: "docx",
+      fidelity: "high",
+      sections,
+      bytes: 256,
+      parser: "test",
+      parserVersion: "1",
+    });
+
+    const analysis = analyzeCoverage(document, { must: ["migrations"], nice: [] });
+
+    expect(analysis.coverage[0]).toMatchObject({ term: "migrations", covered: true });
+  });
+
   it("caps evidence block ids at five", () => {
     const sections: RawSection[] = [
       {

@@ -122,6 +122,43 @@ describe("OpenAI-compatible gateway", () => {
     await expect(gateway.complete(REQUEST)).rejects.toMatchObject({ code: "MODEL_UNAVAILABLE" });
   });
 
+  it("retries a length-truncated completion with a doubled token budget", async () => {
+    const truncated = { choices: [{ message: { content: "" }, finish_reason: "length" }] };
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(truncated))
+      .mockResolvedValueOnce(jsonResponse(SUCCESS));
+    const gateway = new OpenAiCompatibleGateway({
+      baseUrl: "http://gateway.test/v1",
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(gateway.complete(REQUEST)).resolves.toMatchObject({ text: '{"ok":true}' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(
+      String((fetchImpl.mock.calls[1] as unknown as [string, RequestInit])[1].body),
+    ) as { max_tokens?: number };
+    expect(secondBody.max_tokens).toBe(512);
+  });
+
+  it("gives up after repeated length truncation", async () => {
+    const truncated = { choices: [{ message: { content: "" }, finish_reason: "length" }] };
+    const fetchImpl = vi.fn(async () => jsonResponse(truncated));
+    const gateway = new OpenAiCompatibleGateway({
+      baseUrl: "http://gateway.test/v1",
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(gateway.complete(REQUEST)).rejects.toMatchObject({
+      code: "MODEL_UNAVAILABLE",
+      message: "The model ran out of output tokens before answering",
+    });
+    // Initial try + 3 doubled-budget retries.
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
   it("maps timeouts to MODEL_UNAVAILABLE", async () => {
     const fetchImpl = vi.fn(async () => {
       throw Object.assign(new Error("aborted"), { name: "AbortError" });

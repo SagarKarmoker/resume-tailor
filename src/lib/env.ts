@@ -28,7 +28,7 @@ const EnvSchema = z.object({
   LLM_MODEL_ANALYSIS: z.string().default("DeepSeek-V4.1-Flash"),
   LLM_MODEL_REWRITE: z.string().default("DeepSeek-V4.1-Flash"),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
-  LLM_MAX_TOKENS_PER_RUN: z.coerce.number().int().positive().default(40_000),
+  LLM_MAX_TOKENS_PER_RUN: z.coerce.number().int().positive().default(120_000),
   MONTHLY_BUDGET_USD: z.coerce.number().nonnegative().default(0),
   /** Estimated USD per 1k tokens for usage accounting (0 = cost unknown, guard counts tokens only). */
   LLM_INPUT_USD_PER_1K: z.coerce.number().nonnegative().default(0),

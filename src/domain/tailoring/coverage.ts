@@ -6,9 +6,11 @@ import type { Requirements } from "@/domain/tailoring/change-plan";
  *
  * Pure mapping from the extracted requirements to resume evidence: a term is covered when its
  * normalised form appears in any block's effective text (the rewrite for that block, when one
- * was accepted, otherwise the original text). Headings and locked blocks count as evidence —
- * coverage is about whether the resume *shows* the term, not whether the block could be edited.
- * Uncovered must-have terms are the gaps the user needs to see first (R-32).
+ * was accepted, otherwise the original text), or when every significant word of the term
+ * appears in the block (word-set match — "backend experience" is evidenced by a block that
+ * says "backend engineer … experience", even without the exact phrase). Headings and locked
+ * blocks count as evidence — coverage is about whether the resume *shows* the term, not
+ * whether the block could be edited. Uncovered must-have terms are the gaps (R-32).
  */
 export interface CoverageEntry {
   term: string;
@@ -39,6 +41,49 @@ function displayTerm(text: string): string {
   return text.trim().replace(/\s+/g, " ");
 }
 
+const STOPWORDS = new Set([
+  "and",
+  "the",
+  "for",
+  "with",
+  "as",
+  "of",
+  "in",
+  "on",
+  "to",
+  "a",
+  "an",
+  "or",
+  "at",
+  "by",
+]);
+
+function wordSet(text: string): Set<string> {
+  return new Set(text.split(/[^a-z0-9+#.]+/).filter((word) => word.length > 0));
+}
+
+/** Significant words of a normalised term, for the word-set fallback match. */
+function termWords(normalizedTerm: string): string[] {
+  return normalizedTerm
+    .split(/[^a-z0-9+#.]+/)
+    .filter((word) => word.length > 2 && !STOPWORDS.has(word));
+}
+
+/**
+ * Lite stemming for the word-set match: long term words also match block words sharing
+ * a 6-character prefix, so "migrations" is evidenced by "migrating"/"migration" text
+ * without a full stemmer in the domain.
+ */
+function wordMatches(termWord: string, blockWords: Set<string>): boolean {
+  if (blockWords.has(termWord)) return true;
+  if (termWord.length < 7) return false;
+  const prefix = termWord.slice(0, 6);
+  for (const word of blockWords) {
+    if (word.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
 export function analyzeCoverage(
   document: ParsedDocument,
   requirements: Requirements,
@@ -46,6 +91,7 @@ export function analyzeCoverage(
 ): RunAnalysis {
   const blocks = document.sections.flatMap((section) => section.blocks);
   const effectiveTexts = blocks.map((block) => normalizeTerm(rewrites[block.id] ?? block.text));
+  const blockWordSets = effectiveTexts.map((text) => wordSet(text));
 
   const seen = new Set<string>();
   const coverage: CoverageEntry[] = [];
@@ -60,9 +106,13 @@ export function analyzeCoverage(
       seen.add(normalized);
       deduped[tier].push(display);
 
+      const words = termWords(normalized);
       const blockIds: string[] = [];
       for (let index = 0; index < blocks.length && blockIds.length < MAX_BLOCK_IDS; index += 1) {
-        if (effectiveTexts[index]!.includes(normalized)) {
+        const phraseMatches = effectiveTexts[index]!.includes(normalized);
+        const wordSetMatches =
+          words.length > 0 && words.every((word) => wordMatches(word, blockWordSets[index]!));
+        if (phraseMatches || wordSetMatches) {
           blockIds.push(blocks[index]!.id);
         }
       }

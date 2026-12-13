@@ -41,6 +41,17 @@ interface ChatCompletionChunk {
 
 const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 
+/**
+ * Reasoning models (e.g. DeepSeek thinking modes via proxies) spend output tokens
+ * thinking before answering, so a request can end with finish_reason "length" and no
+ * usable text. That is retried with a doubled max_tokens budget (up to 3 times,
+ * capped) instead of failing the call — for JSON callers a truncated answer is
+ * unusable either way, and for streaming only when nothing was emitted yet.
+ */
+const MAX_LENGTH_RETRIES = 3;
+const MAX_TOKEN_BUDGET = 32_768;
+const DEFAULT_TOKEN_BUDGET = 8192;
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -69,18 +80,22 @@ export class OpenAiCompatibleGateway implements LlmGateway {
     }
 
     const startedAt = Date.now();
-    const body = JSON.stringify({
-      model: request.model,
-      messages: request.messages,
-      ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
-      ...(request.maxTokens !== undefined ? { max_tokens: request.maxTokens } : {}),
-      ...(request.json === true ? { response_format: { type: "json_object" } } : {}),
-      stream: false,
-    });
+    let budget = request.maxTokens ?? DEFAULT_TOKEN_BUDGET;
+    let transientRetries = 0;
+    let lengthRetries = 0;
+    const buildBody = () =>
+      JSON.stringify({
+        model: request.model,
+        messages: request.messages,
+        ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+        max_tokens: budget,
+        ...(request.json === true ? { response_format: { type: "json_object" } } : {}),
+        stream: false,
+      });
 
     let lastFailure = "unknown error";
 
-    for (let attempt = 0; attempt <= this.#maxRetries; attempt += 1) {
+    for (let attempt = 0; attempt <= this.#maxRetries + MAX_LENGTH_RETRIES; attempt += 1) {
       const timeout = AbortSignal.timeout(this.#timeoutMs);
       const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
 
@@ -91,14 +106,15 @@ export class OpenAiCompatibleGateway implements LlmGateway {
             "content-type": "application/json",
             authorization: `Bearer ${this.#apiKey}`,
           },
-          body,
+          body: buildBody(),
           signal,
         });
 
         if (!response.ok) {
           lastFailure = `status ${response.status}`;
-          if (RETRYABLE_STATUS.has(response.status) && attempt < this.#maxRetries) {
-            await sleep(250 * 2 ** attempt);
+          if (RETRYABLE_STATUS.has(response.status) && transientRetries < this.#maxRetries) {
+            await sleep(250 * 2 ** transientRetries);
+            transientRetries += 1;
             continue;
           }
           throw new AppError("MODEL_UNAVAILABLE", "The model provider rejected the request", {
@@ -109,16 +125,24 @@ export class OpenAiCompatibleGateway implements LlmGateway {
         const payload = (await response.json()) as ChatCompletionPayload;
         const choice = payload.choices?.[0];
         const text = choice?.message?.content;
-        if (typeof text !== "string" || text.trim().length === 0) {
-          // Reasoning models spend the budget thinking first: an empty answer with
-          // finish_reason "length" means the token limit, not a broken provider.
+        if (choice?.finish_reason === "length") {
+          // Reasoning models spend the budget thinking first: retry with a doubled
+          // budget (up to the cap) instead of failing on truncated/empty output.
+          if (lengthRetries < MAX_LENGTH_RETRIES && budget < MAX_TOKEN_BUDGET) {
+            budget = Math.min(budget * 2, MAX_TOKEN_BUDGET);
+            lengthRetries += 1;
+            continue;
+          }
           throw new AppError(
             "MODEL_UNAVAILABLE",
-            choice?.finish_reason === "length"
-              ? "The model ran out of output tokens before answering"
-              : "The model provider returned an empty response",
-            { details: { finishReason: choice?.finish_reason ?? "unknown" } },
+            "The model ran out of output tokens before answering",
+            { details: { finishReason: "length" } },
           );
+        }
+        if (typeof text !== "string" || text.trim().length === 0) {
+          throw new AppError("MODEL_UNAVAILABLE", "The model provider returned an empty response", {
+            details: { finishReason: choice?.finish_reason ?? "unknown" },
+          });
         }
 
         return {
@@ -136,8 +160,9 @@ export class OpenAiCompatibleGateway implements LlmGateway {
 
         const aborted = error instanceof Error && error.name === "AbortError";
         lastFailure = aborted ? "timeout" : "network error";
-        if (attempt < this.#maxRetries && request.signal?.aborted !== true) {
-          await sleep(250 * 2 ** attempt);
+        if (transientRetries < this.#maxRetries && request.signal?.aborted !== true) {
+          await sleep(250 * 2 ** transientRetries);
+          transientRetries += 1;
           continue;
         }
 
@@ -176,18 +201,22 @@ export class OpenAiCompatibleGateway implements LlmGateway {
     }
 
     const startedAt = Date.now();
-    const body = JSON.stringify({
-      model: request.model,
-      messages: request.messages,
-      ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
-      ...(request.maxTokens !== undefined ? { max_tokens: request.maxTokens } : {}),
-      ...(request.json === true ? { response_format: { type: "json_object" } } : {}),
-      stream: true,
-    });
+    let budget = request.maxTokens ?? DEFAULT_TOKEN_BUDGET;
+    let transientRetries = 0;
+    let lengthRetries = 0;
+    const buildBody = () =>
+      JSON.stringify({
+        model: request.model,
+        messages: request.messages,
+        ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+        max_tokens: budget,
+        ...(request.json === true ? { response_format: { type: "json_object" } } : {}),
+        stream: true,
+      });
 
     let lastFailure = "unknown error";
 
-    for (let attempt = 0; attempt <= this.#maxRetries; attempt += 1) {
+    for (let attempt = 0; attempt <= this.#maxRetries + MAX_LENGTH_RETRIES; attempt += 1) {
       const timeout = AbortSignal.timeout(this.#timeoutMs);
       const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
       let emitted = false;
@@ -199,15 +228,16 @@ export class OpenAiCompatibleGateway implements LlmGateway {
             "content-type": "application/json",
             authorization: `Bearer ${this.#apiKey}`,
           },
-          body,
+          body: buildBody(),
           signal,
         });
 
         if (!response.ok) {
           lastFailure = `status ${response.status}`;
           await response.body?.cancel().catch(() => undefined);
-          if (RETRYABLE_STATUS.has(response.status) && attempt < this.#maxRetries) {
-            await sleep(250 * 2 ** attempt);
+          if (RETRYABLE_STATUS.has(response.status) && transientRetries < this.#maxRetries) {
+            await sleep(250 * 2 ** transientRetries);
+            transientRetries += 1;
             continue;
           }
           throw new AppError("MODEL_UNAVAILABLE", "The model provider rejected the request", {
@@ -226,14 +256,25 @@ export class OpenAiCompatibleGateway implements LlmGateway {
           },
         });
 
-        if (text.trim().length === 0) {
+        if (finishReason === "length" && !emitted) {
+          // Budget spent thinking before first token: retry pre-delta with more room.
+          if (lengthRetries < MAX_LENGTH_RETRIES && budget < MAX_TOKEN_BUDGET) {
+            budget = Math.min(budget * 2, MAX_TOKEN_BUDGET);
+            lengthRetries += 1;
+            continue;
+          }
           throw new AppError(
             "MODEL_UNAVAILABLE",
-            finishReason === "length"
-              ? "The model ran out of output tokens before answering"
-              : "The model provider returned an empty response",
-            { details: { finishReason: finishReason ?? "unknown" } },
+            "The model ran out of output tokens before answering",
+            {
+              details: { finishReason: "length" },
+            },
           );
+        }
+        if (text.trim().length === 0) {
+          throw new AppError("MODEL_UNAVAILABLE", "The model provider returned an empty response", {
+            details: { finishReason: finishReason ?? "unknown" },
+          });
         }
 
         return {
@@ -249,8 +290,9 @@ export class OpenAiCompatibleGateway implements LlmGateway {
         lastFailure = aborted ? "timeout" : "network error";
         // Only retry before any delta reached the consumer; afterwards a retry would re-send
         // the already-emitted prefix.
-        if (!emitted && attempt < this.#maxRetries && request.signal?.aborted !== true) {
-          await sleep(250 * 2 ** attempt);
+        if (!emitted && transientRetries < this.#maxRetries && request.signal?.aborted !== true) {
+          await sleep(250 * 2 ** transientRetries);
+          transientRetries += 1;
           continue;
         }
 

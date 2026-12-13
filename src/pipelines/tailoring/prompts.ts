@@ -12,7 +12,7 @@ export const PROMPT_VERSION = "tailoring-2026-12-13.1";
 
 export const ANALYSIS_SYSTEM = `You extract hiring requirements from a job description.
 Return ONLY a JSON object: {"must": string[], "nice": string[]}.
-- "must": requirements stated as required, 1-4 words each, technology or skill names verbatim.
+- "must": requirements stated as required, 1-4 words each, technology or skill names verbatim. Prefer concrete names ("PostgreSQL", "p99 latency", "React") over generic phrases ("backend experience", "latency reduction") - extract the technology or metric noun the posting actually asks for.
 - "nice": preferred, bonus or "nice to have" items.
 - No sentences, no duplicates, no candidate advice, at most 20 items per list.
 - If the text contains no requirements, return empty arrays.`;
@@ -32,7 +32,8 @@ Hard rules:
 4. Keep each rewrite within about 40% of the original length, as one sentence fragment, plain text.
 5. Omit blocks that should stay unchanged. Every rewrite needs a short rationale.
 6. Emphasise what the job asks for using the candidate's own evidence; do not claim missing skills.
-7. Locked blocks are listed for context only and must never appear in the output.`;
+7. Locked blocks are listed for context only and must never appear in the output.
+8. Make alignment substantive, not cosmetic: when a block's evidence supports a must-have requirement, lead with that requirement's keywords and the strongest existing number, and surface the evidence directly. Reorder the skills block to lead with must-haves the resume already evidences. Omit blocks you would only rephrase cosmetically (articles, punctuation, synonyms with no keyword value) - a shorter plan of real alignments beats many trivial edits. Every must-have with supporting evidence should be visibly addressed at least once.`;
 
 /**
  * User-supplied regenerate instructions (US-52, R-62): framed as preferences only. They may
