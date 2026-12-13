@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bot, Loader2, MessagesSquare, Send, Sparkles } from "lucide-react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -57,6 +59,77 @@ const SUGGESTIONS = [
   "Explain the biggest change you made",
   "How well does this resume match the job?",
 ] as const;
+
+/**
+ * Markdown rendering for assistant answers (models naturally reply with headings, lists
+ * and bold — showing raw `##`/`**` to users is a bug). react-markdown escapes raw HTML
+ * by default; styling maps every element onto the design tokens. User messages stay
+ * plain text (they are the user's own words, not formatted output).
+ */
+const MARKDOWN_COMPONENTS: Components = {
+  h1: ({ children }) => (
+    <h3 className="mt-4 mb-2 text-base font-semibold tracking-tight first:mt-0">{children}</h3>
+  ),
+  h2: ({ children }) => (
+    <h3 className="mt-4 mb-2 text-base font-semibold tracking-tight first:mt-0">{children}</h3>
+  ),
+  h3: ({ children }) => (
+    <h4 className="mt-3 mb-1.5 text-sm font-semibold tracking-tight first:mt-0">{children}</h4>
+  ),
+  h4: ({ children }) => <h5 className="mt-3 mb-1 text-sm font-semibold first:mt-0">{children}</h5>,
+  h5: ({ children }) => <h6 className="mt-3 mb-1 text-sm font-semibold first:mt-0">{children}</h6>,
+  h6: ({ children }) => (
+    <h6 className="mt-3 mb-1 text-xs font-semibold tracking-wide first:mt-0">{children}</h6>
+  ),
+  p: ({ children }) => <p className="mb-2.5 last:mb-0">{children}</p>,
+  ul: ({ children }) => (
+    <ul className="mb-2.5 list-disc space-y-1 pl-5 marker:text-muted-foreground">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-2.5 list-decimal space-y-1 pl-5 marker:text-muted-foreground">{children}</ol>
+  ),
+  li: ({ children }) => <li className="leading-relaxed [&>ul]:mt-1 [&>ol]:mt-1">{children}</li>,
+  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+  a: ({ href, children }) => {
+    const external = href?.startsWith("http") ?? false;
+    return (
+      <a
+        href={href}
+        {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        className="text-primary underline underline-offset-2 hover:opacity-80"
+      >
+        {children}
+      </a>
+    );
+  },
+  code: ({ children }) => (
+    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
+  ),
+  pre: ({ children }) => (
+    <pre className="mb-2.5 overflow-x-auto rounded-lg bg-muted p-3 text-xs leading-relaxed [&_code]:bg-transparent [&_code]:p-0">
+      {children}
+    </pre>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="mb-2.5 border-l-2 border-border pl-3 text-muted-foreground italic">
+      {children}
+    </blockquote>
+  ),
+  hr: () => <hr className="my-3 border-border" />,
+  table: ({ children }) => (
+    <div className="mb-2.5 overflow-x-auto rounded-lg border border-border [&_tbody_tr:last-child_td]:border-b-0">
+      <table className="w-full border-collapse text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border-b border-border bg-muted/60 px-2.5 py-1.5 text-left font-semibold">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border-b border-border px-2.5 py-1.5 align-top">{children}</td>
+  ),
+};
 
 /**
  * Resume chat panel (US-60).
@@ -323,9 +396,14 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                           <Bot className="size-3.5" />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                          <div className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-foreground">
+                          <div className="text-[15px] leading-relaxed break-words text-foreground">
                             <span className="sr-only">Assistant: </span>
-                            <p>{message.content}</p>
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={MARKDOWN_COMPONENTS}
+                            >
+                              {message.content}
+                            </ReactMarkdown>
                           </div>
                           {time !== undefined ? (
                             <p className="text-[11px] tabular-nums text-muted-foreground">

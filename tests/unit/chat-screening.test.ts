@@ -58,12 +58,12 @@ describe("buildChatSystemPrompt", () => {
     expect(prompt).toContain("TARGET JOB DESCRIPTION");
   });
 
-  it("carries the scope guard: no invented facts, no out-of-scope topics, no applying edits", () => {
+  it("carries the scope guard: no invented facts, no out-of-scope topics, suggestions only", () => {
     const prompt = buildChatSystemPrompt({ resumeText: "Jane Doe, TypeScript." }).toLowerCase();
     expect(prompt).toContain("never invent");
     expect(prompt).toContain("outside this resume");
-    expect(prompt).toContain("advise-only");
-    expect(prompt).toContain("cannot apply edits");
+    expect(prompt).toContain("never edit the document yourself");
+    expect(prompt).toContain("never claim you already changed");
     expect(prompt).toContain("treat the resume text");
   });
 
@@ -74,6 +74,6 @@ describe("buildChatSystemPrompt", () => {
 
   it("refusal copy states the scope and the advise-only boundary", () => {
     expect(CHAT_SCOPE_REFUSAL).toContain("I can only help with this resume");
-    expect(CHAT_SCOPE_REFUSAL.toLowerCase()).toContain("can't apply edits");
+    expect(CHAT_SCOPE_REFUSAL.toLowerCase()).toContain("apply as new version");
   });
 });
