@@ -10,6 +10,9 @@ built, tested, released, and operated. Every document is derived from
 [`03-process/adr/`](03-process/adr/README.md) and
 [`00-vision/open-decisions.md`](00-vision/open-decisions.md).
 
+> **AI assistance disclosure:** this project was developed with AI assistance (OpenCode agents)
+> under human direction and review. See the disclosure in the [root README](../README.md#ai-assistance-disclosure).
+
 ## 📋 Document map
 
 | Stage | Document | Answers |

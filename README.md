@@ -156,6 +156,19 @@ All configuration is validated at boot by [`src/lib/env.ts`](src/lib/env.ts); th
 | Production build | `pnpm build` | CI |
 | Dependency audit, secret scan | CI workflow | CI |
 
+## 🤖 AI assistance disclosure
+
+This project was developed with AI assistance. AI coding assistants (OpenCode agents, including
+parallel role-based agents for backend, frontend, design, QA and DevOps work) helped draft code,
+tests, documentation and design iterations under human direction, and the project owner reviewed
+and accepted the results. Key decisions that came from that collaboration are recorded openly in
+the [ADRs](docs/03-process/adr/README.md) and [open-decisions log](docs/00-vision/open-decisions.md).
+
+All shipped code is verified by automated quality gates (282 unit tests, 15 integration tests,
+9 Playwright journeys, typecheck, lint and production build in CI), and the sample resumes and job
+descriptions in [`sample-resumes/`](sample-resumes/) are fictional — no real personal data was used
+in development or testing.
+
 ## 🔗 Documentation
 
 - [Documentation index](docs/README.md)
