@@ -1,0 +1,67 @@
+import { z } from "zod";
+
+/**
+ * Server configuration.
+ *
+ * Rule: the app fails fast at boot on invalid configuration (docs/02-architecture/lld.md).
+ * Secret values are never logged, only their presence.
+ */
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_URL: z.url().default("http://localhost:3000"),
+
+  DATABASE_URL: z.string().startsWith("mongodb", {
+    message: "DATABASE_URL must be a mongodb:// connection string",
+  }),
+  REDIS_URL: z.string().startsWith("redis").default("redis://localhost:6379"),
+
+  AUTH_SECRET: z.string().min(32),
+  AUTH_REQUIRE_VERIFICATION: z.enum(["true", "false"]).default("false"),
+
+  ARTIFACT_DIR: z.string().default("./data/artifacts"),
+
+  LLM_PROVIDER: z.string().default("unconfigured"),
+  LLM_MODEL_ANALYSIS: z.string().default("unconfigured"),
+  LLM_MODEL_REWRITE: z.string().default("unconfigured"),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  LLM_MAX_TOKENS_PER_RUN: z.coerce.number().int().positive().default(40_000),
+  MONTHLY_BUDGET_USD: z.coerce.number().nonnegative().default(0),
+
+  RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
+  DAILY_RUN_CAP: z.coerce.number().int().positive().default(30),
+  RATE_LIMIT_DRIVER: z.enum(["redis", "memory"]).default("redis"),
+
+  MAILER_TRANSPORT: z.enum(["log", "smtp", "api"]).default("log"),
+
+  FEATURE_CHAT_APPLY: z.enum(["true", "false"]).default("false"),
+  FEATURE_PDF_OUTPUT: z.enum(["true", "false"]).default("false"),
+  FEATURE_TEX_COMPILE: z.enum(["true", "false"]).default("false"),
+  FEATURE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("false"),
+});
+
+export type ServerEnv = z.infer<typeof EnvSchema>;
+
+let cached: ServerEnv | undefined;
+
+/** Parse an env bag. Throws a readable error listing missing or invalid keys. */
+export function parseEnv(source: NodeJS.ProcessEnv): ServerEnv {
+  const result = EnvSchema.safeParse(source);
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid server configuration — ${details}`);
+  }
+  return result.data;
+}
+
+/** Validated server env, parsed once. Server-only: never import from a client component. */
+export function serverEnv(): ServerEnv {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
+
+/** Test helper: forget the cached env after mutating process.env. */
+export function resetEnvCache(): void {
+  cached = undefined;
+}

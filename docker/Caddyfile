@@ -1,0 +1,26 @@
+{
+	# Reverse proxy and TLS termination. Only this service publishes ports.
+	email {$ACME_EMAIL:admin@example.com}
+
+	# flush_interval -1 disables response buffering, which SSE streaming requires
+	# (R-72). Without it tokens arrive in bursts at the end of a request.
+	reverse_proxy {$APP_UPSTREAM:web:3000} {
+		flush_interval -1
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@health path /api/health
+
+	log {
+		output stdout
+		format json
+	}
+}

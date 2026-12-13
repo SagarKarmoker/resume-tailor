@@ -1,0 +1,198 @@
+# Traceability matrix
+
+_Resume Modifier · Version 0.1 · 2026-12-13 · Owner: Business Analyst (agent)_
+
+---
+
+Every requirement must trace to a design element, at least one test, and a sprint. A row with
+`—` in design or test is a gap and is a review defect.
+
+## 📊 Coverage summary
+
+| Requirement group | Count | Designed | Tested | Planned |
+| --- | ---: | ---: | ---: | ---: |
+| Auth `R-01`–`R-09` | 9 | 9 | 9 | 9 |
+| Ingest `R-10`–`R-19` | 10 | 10 | 10 | 10 |
+| Job description `R-20`–`R-25` | 6 | 5 | 4 | 4 (O-8 excludes R-25) |
+| Analysis `R-30`–`R-34` | 5 | 5 | 4 | 5 |
+| Generation `R-40`–`R-46` | 7 | 7 | 6 | 7 |
+| Output `R-50`–`R-58` | 9 | 9 | 8 | 9 |
+| Review/versions `R-60`–`R-64` | 5 | 5 | 3 | 5 |
+| Chat `R-70`–`R-76` | 7 | 7 | 5 | 5 (R-74 pending O-10) |
+| Limits `R-80`–`R-85` | 6 | 6 | 6 | 6 |
+| Non-functional `NFR-01`–`NFR-18` | 18 | 18 | 12 | 18 |
+
+Gaps are listed at the bottom and tracked as backlog items.
+
+## 📋 Functional traceability
+
+| Requirement | Design element | Test(s) | Story | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| R-01 sign-up | `lib/auth.ts`, `/api/auth/[...all]` | TC-AUTH-01, TC-AUTH-02 | US-01 | 1 | ✅ Designed |
+| R-02 session | better-auth session config | TC-AUTH-01 | US-02 | 1 | ✅ Designed |
+| R-03 verification | `AUTH_REQUIRE_VERIFICATION` flag, mailer port | TC-AUTH-01 (flag variant) | US-01 | 2 | ⚠️ Blocked by O-4 |
+| R-04 reset | mailer port, reset handler | TC-AUTH-03 | US-03 | 1 | ✅ Designed |
+| R-05 hashing | better-auth core | TC-AUTH-01 | US-01 | 1 | ✅ Designed |
+| R-06 auth limits | Redis limiter, per IP+email | TC-LIM-01 (auth variant) | US-02 | 1 | ✅ Designed |
+| R-07 isolation | `requireUser`, repository filters | TC-AUTH-05 | US-01–US-21 | 1–3 | ✅ Designed |
+| R-08 deletion | purge job, `DELETE /api/me` | TC-AUTH-06 | US-05 | 6 | ⚠️ Retention O-9 |
+| R-09 session revocation | session repository, password hook | TC-AUTH-04 | US-04 | 5 | ✅ Designed |
+| R-10 upload | `/api/resumes`, manifest validation | TC-UP-01, TC-UP-02 | US-20 | 2 | ✅ Designed |
+| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | ⚠️ Storage O-6 |
+| R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Designed |
+| R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Designed |
+| R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Designed |
+| R-15 resume record | `Resume` model, status machine | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
+| R-16 hostile files | manifest validation, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Designed |
+| R-17 resume library | `/api/resumes` CRUD, UI list | TC-UP-03 | US-26 | 3 | ✅ Designed |
+| R-18 parse sandbox | timeout + memory caps | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
+| R-19 quotas | quota service, `UsageDaily` | TC-UP-02 (variant) | US-26 | 3 | ⚠️ Test gap |
+| R-20 JD paste | `/api/job-descriptions` | TC-JD-01 | US-30 | 2 | ✅ Designed |
+| R-21 JD records | `JobDescription` model | TC-JD-02 | US-30 | 2 | ✅ Designed |
+| R-22 JD structure | `extract_requirements` node | TC-JD-02 | US-31 | 3 | ✅ Designed |
+| R-23 JD as data | context builder, `screen_input` | TC-CHAT-04 | US-31, US-63 | 3, 5 | ✅ Designed |
+| R-24 JD validation | Zod schema | TC-JD-01 | US-30 | 2 | ✅ Designed |
+| R-25 JD upload | not designed (out of scope) | — | — | — | 🚫 Out of MVP (O-8) |
+| R-30 requirement extraction | `extract_requirements` | TC-JD-02 | US-31 | 3 | ✅ Designed |
+| R-31 coverage mapping | `analyze_fit`, `domain/tailoring/coverage` | TC-AN-01 | US-40 | 3 | ✅ Designed |
+| R-32 gap ranking | `domain/tailoring/gaps` | TC-AN-01 | US-41 | 3 | ✅ Designed |
+| R-33 persisted analysis | `runs` payload + UI | TC-AN-02 | US-40 | 3 | ✅ Designed |
+| R-34 block citations | change plan contract | TC-AN-02 | US-40 | 3 | ⚠️ Test gap |
+| R-40 run binding | `TailoringRun`, prompt version | TC-GEN-06 | US-42 | 3 | ✅ Designed |
+| R-41 provider adapter | `LlmGateway` + config | contract tests | US-42 | 3 | ✅ Designed |
+| R-42 no fabrication | `validate_claims`, repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Designed |
+| R-43 rationale | `ChangePlan` entries, diff UI | TC-AN-02 | US-43 | 3 | ✅ Designed |
+| R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Designed |
+| R-45 token budget | config + budget guard | TC-GEN-05 | US-43 | 3 | ✅ Designed |
+| R-46 idempotent runs | `activeRunKey`, idempotency key | TC-GEN-06, TC-LIM-03 | US-42 | 3 | ✅ Designed |
+| R-50 output format | renderer registry | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | ⚠️ ADR-0003/4 Proposed |
+| R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
+| R-52 DOCX fidelity | DOCX renderer | TC-DOCX-01, TC-DOCX-02 | US-45 | 4 | ⚠️ Blocked by O-1 |
+| R-53 PDF fidelity | PDF renderer + disclosure | TC-PDF-01 | US-47 | 4 | ⚠️ Blocked by O-2 |
+| R-54 LaTeX preamble | LaTeX renderer | TC-TEX-01 | US-46 | 4 | ⚠️ Blocked by O-3 |
+| R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | ✅ Designed |
+| R-56 round trip | `validate_fidelity` | TC-DOCX-01, TC-DOCX-03, TC-VER-01 | US-48 | 4 | ✅ Designed |
+| R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
+| R-58 preview | results UI, source download | TC-VER-01 | US-51 | 5 | ✅ Designed |
+| R-60 diff view | diff service + UI | TC-VER-02 | US-49 | 4 | ✅ Designed |
+| R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-62 regenerate | `/api/runs` with instructions | TC-GEN-06 (variant) | US-52 | 5 | ✅ Designed |
+| R-63 restore original | source download route | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-70 thread scope | `ChatThread`, `/api/threads` | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
+| R-71 context | `assemble_context` | TC-CHAT-03 | US-62 | 5 | ✅ Designed |
+| R-72 streaming | SSE helper, chat route | TC-CHAT-01, TC-CHAT-02 | US-61 | 5 | ✅ Designed |
+| R-73 persistence | `ChatMessage`, thread APIs | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
+| R-74 apply to version | `interrupt` + version service | — | US-64 | 6 | ⚠️ Blocked by O-10 |
+| R-75 scope honesty | system prompt + refusal copy | TC-CHAT-05 | US-63 | 5 | ✅ Designed |
+| R-76 injection defence | `screen_input`, framing | TC-CHAT-04 | US-63 | 5 | ✅ Designed |
+| R-80 rate limit | Redis limiter, headers | TC-LIM-01, TC-LIM-04 | US-70 | 1 | ⚠️ Scope O-11 |
+| R-81 daily cap | `UsageDaily`, limiter | TC-LIM-02 | US-71 | 5 | ✅ Designed |
+| R-82 usage panel | `/api/me`, UI panel | TC-LIM-02 | US-71 | 5 | ✅ Designed |
+| R-83 cost guard | budget service + alert | — | US-72 | 6 | ⚠️ Test gap |
+| R-84 single active run | `activeRunKey` | TC-LIM-03 | US-42 | 3 | ✅ Designed |
+| R-85 health | `/api/health` | TC-HEALTH-01 | US-73 | 6 | ✅ Designed |
+
+## ⚙️ Non-functional traceability
+
+| Requirement | Design response | Test / evidence | Sprint | Status |
+| --- | --- | --- | --- | --- |
+| NFR-01 latency | caching, streaming early, caps | TC-LOAD-01, traces | 6 | ✅ |
+| NFR-02 scalability | stateless web, shared Redis/limits | TC-LOAD-01 | 6 | ✅ |
+| NFR-03 availability | single VPS, health, rollback | deploy smoke, uptime check | 1 | ✅ |
+| NFR-04 security | headers, scans, authz matrix | ZAP baseline, TC-AUTH-05 | 6 | ✅ |
+| NFR-05 privacy | redaction, encrypted volume, no content in logs | TC-OBS-01 | 6 | ⚠️ Retention O-9 |
+| NFR-06 accessibility | shadcn primitives, focus states | TC-A11Y-01 | 6 | ✅ |
+| NFR-07 compatibility | responsive layout, browser matrix | Playwright full matrix | 6 | ✅ |
+| NFR-08 storage | checksums, backups, quota | restore drill | 6 | ⚠️ Storage O-6 |
+| NFR-09 retention | purge job, configurable window | TC-AUTH-06 | 6 | ⚠️ Retention O-9 |
+| NFR-10 observability | logs, metrics, traces, alerts | TC-OBS-01 | 6 | ✅ |
+| NFR-11 maintainability | boundary lint, coverage gates | CI | 1 | ✅ |
+| NFR-12 portability | Compose-only stack | Compose smoke test | 1 | ✅ |
+| NFR-13 cost | token ceilings, ledger | cost dashboard | 6 | ✅ |
+| NFR-14 budget guard | guard service, alert | TC-LIM-02 (variant) | 6 | ⚠️ Test gap |
+| NFR-15 localisation | English copy, UTC storage | review | 6 | ✅ |
+| NFR-16 integrity | Mongo replica set, transactions | integration tests | 1 | ✅ |
+| NFR-17 AI reliability | retries, timeouts, error mapping | TC-GEN-04 | 3 | ✅ |
+| NFR-18 transparency | notices, AI disclosure copy | content review | 6 | ✅ |
+
+## 🧩 Requirement-to-component map
+
+_A compact view of the claims the design makes. Edges are verification claims, not proof; the
+tests above are the evidence._
+
+```mermaid
+requirementDiagram
+    accTitle: Requirement to Component Claims
+    accDescr: Major requirements linked to the components that claim to satisfy them; each claim is verified by the tests listed in the matrix.
+
+    requirement no_fabrication {
+        id: "R-42"
+        text: "No invented employers, dates, degrees, metrics, or skills"
+        risk: high
+        verifymethod: test
+    }
+
+    requirement format_fidelity {
+        id: "R-56"
+        text: "Generated file passes structural round-trip check"
+        risk: high
+        verifymethod: test
+    }
+
+    requirement rate_limit {
+        id: "R-80"
+        text: "Ten AI requests per minute per user"
+        risk: medium
+        verifymethod: test
+    }
+
+    requirement isolation {
+        id: "R-07"
+        text: "All data scoped to the session user"
+        risk: high
+        verifymethod: test
+    }
+
+    element claim_validator {
+        type: component
+        docref: "ai-pipeline#guardrails"
+    }
+
+    element fidelity_checker {
+        type: component
+        docref: "ai-pipeline#node-specifications"
+    }
+
+    element redis_limiter {
+        type: component
+        docref: "adr/0006-redis-rate-limiting"
+    }
+
+    element auth_guard {
+        type: component
+        docref: "lld#auth-module"
+    }
+
+    claim_validator - satisfies -> no_fabrication
+    fidelity_checker - satisfies -> format_fidelity
+    redis_limiter - satisfies -> rate_limit
+    auth_guard - satisfies -> isolation
+```
+
+## ⚠️ Gaps and actions
+
+| Gap | Action | Owner | Target |
+| --- | --- | --- | --- |
+| R-19 quota test missing | Add TC-UP-02 variant for count/storage caps | QA | Sprint 3 |
+| R-34 citation assertion missing | Assert every change references an existing block in integration test | QA | Sprint 3 |
+| R-83 cost guard untested | Add fake-clock budget test: 80% warning, 100% pause | QA | Sprint 6 |
+| NFR-14 test missing | Same test as R-83, assert pause state and alert event | QA | Sprint 6 |
+| R-03/R-08/R-09/NFR-05/NFR-09 depend on open decisions | Close O-4 and O-9, then update rows | PO | Before sprint 2 |
+| R-50/R-52/R-53/R-54 blocked by ADR-0003/0004/0009 | Sign off O-1, O-2, O-3 | Human owner | Before sprint 3 |
+
+## 📍 Maintenance
+
+- A PR that adds or changes a requirement updates this table in the same PR.
+- A test removed without a replacement is a review blocker.
+- The summary counts are regenerated at each sprint review; the row-level table is the source of truth.

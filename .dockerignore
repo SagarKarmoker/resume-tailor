@@ -1,0 +1,15 @@
+node_modules
+.pnpm-store
+.next
+.git
+.github
+coverage
+test-results
+playwright-report
+data
+artifacts
+docs
+*.md
+.env
+.env.*
+!.env.example

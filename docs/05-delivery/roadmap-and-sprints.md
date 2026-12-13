@@ -1,0 +1,205 @@
+# Roadmap and sprint plan
+
+_Resume Modifier · Version 0.1 · 2026-12-13 · Owner: Product Owner (agent)_
+
+---
+
+**Forecast, not a promise.** Six two-week sprints, starting the first Monday after approval.
+The start date and sprint count are placeholders until **O-7** is answered.
+
+## 🎯 Milestones
+
+| Milestone | Meaning | Target |
+| --- | --- | --- |
+| M0 — Skeleton | Repo, CI, Compose, auth, deploy to VPS | End of sprint 1 |
+| M1 — Walk the path | Upload → paste JD → untailored download in original format | End of sprint 2 |
+| M2 — Tailored DOCX | End-to-end tailoring with fidelity check on DOCX | End of sprint 3 |
+| M3 — All formats | LaTeX and PDF paths with disclosed fidelity | End of sprint 4 |
+| M4 — Conversation | Streaming chat grounded in resume + JD | End of sprint 5 |
+| M5 — MVP release | Limits, security, observability, load and a11y gates passed | End of sprint 6 |
+
+```mermaid
+gantt
+    accTitle: MVP Roadmap
+    accDescr: Six two-week sprints from foundations through format support and chat to release hardening, with a milestone at the end of each sprint.
+
+    title 🗺️ Resume Modifier MVP — proposed plan
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+
+    section 🏁 Foundations
+        Sprint 1 — skeleton and CI/CD      :s1, 2027-01-04, 14d
+        🏁 M0 deployed skeleton                :milestone, m0, after s1, 0d
+
+    section 📥 Ingest
+        Sprint 2 — DOCX ingest and deploy      :s2, after s1, 14d
+        🏁 M1 walk the path                    :milestone, m1, after s2, 0d
+
+    section 🧠 Tailoring
+        Sprint 3 — analysis + DOCX tailoring   :s3, after s2, 14d
+        🏁 M2 tailored DOCX                    :milestone, m2, after s3, 0d
+        Sprint 4 — LaTeX and PDF support       :s4, after s3, 14d
+        🏁 M3 all formats                      :milestone, m3, after s4, 0d
+
+    section 💬 Chat
+        Sprint 5 — streaming chat and usage    :s5, after s4, 14d
+        🏁 M4 conversation                     :milestone, m4, after s5, 0d
+
+    section 🚀 Release
+        Sprint 6 — hardening and release       :crit, s6, after s5, 14d
+        🏁 M5 MVP release                      :milestone, m5, after s6, 0d
+```
+
+## 📅 Sprint contents
+
+> 📌 **Live status (2026-12-13):** sprint 1 is partially delivered. Done: app scaffold and
+> boundary lint (US-10), Compose stack (US-11), CI gates (US-12), UI shell (US-14), rate limiter
+> (US-70), structured logging, error envelope, health endpoint. Blocked: US-15 and US-01–US-03 by
+> **O-12** (Prisma has no stable MongoDB adapter). Details in the root `README.md`.
+
+### Sprint 1 — Skeleton and identity
+
+**Goal:** a deployed, authenticated application with a green pipeline.
+
+| Work | Stories |
+| --- | --- |
+| Scaffold, lint, typecheck, unit test, boundary rules | US-10 |
+| Compose stack: web, Mongo replica set, Redis, Caddy | US-11 |
+| CI pipeline with required checks | US-12 |
+| App shell, navigation, empty states, design tokens | US-14 |
+| Prisma schema, indexes, seed, `db push` flow | US-15 |
+| Sign-up, sign-in/out, reset, auth tests | US-01, US-02, US-03 |
+| Rate limiter foundation (Redis + Lua, headers) | US-70 |
+
+**Exit:** sign-up and sign-in work on the VPS; `/api/health` green; deploy runs from `main`.
+**Decisions needed:** O-4 (email transport), O-11 (limit scope).
+
+### Sprint 2 — Ingest and deploy path
+
+**Goal:** a user can upload a DOCX and download the original; JD can be saved.
+
+| Work | Stories |
+| --- | --- |
+| Upload UI with drag/drop and format detection | US-20 |
+| DOCX parser with style anchors + warnings | US-21, US-24, US-25 |
+| JD paste, validation, persistence | US-30 |
+| CD with health check, smoke, rollback | US-13 |
+| DOCX fidelity spike (ADR-0003) | — |
+
+**Exit:** M1 demo on production; parse success ≥ 98% on the DOCX fixture set.
+**Decisions needed:** O-1 (DOCX strategy), O-6 (storage).
+
+### Sprint 3 — Analysis and DOCX tailoring
+
+**Goal:** the first genuinely tailored output, in the original DOCX layout.
+
+| Work | Stories |
+| --- | --- |
+| PDF and LaTeX parsers (format reach) | US-22, US-23 |
+| Resume library and management | US-26 |
+| JD requirement extraction | US-31 |
+| Coverage matrix and gap ranking | US-40, US-41 |
+| Tailoring graph with checkpoints | US-42 |
+| Rewrite engine + no-fabrication validator | US-43, US-44 |
+| DOCX renderer per ADR-0003 | US-45 |
+
+**Exit:** 12/12 DOCX fixtures pass round-trip; zero fabrication in the evaluation sample.
+**Risk:** the heaviest sprint (≈ 39 points) and it carries O-1 and O-8; if either slips, US-22/23
+move to sprint 4 and PDF/LaTeX support shifts.
+
+### Sprint 4 — Format breadth and review
+
+**Goal:** all three formats produce validated versions; users can compare and keep them.
+
+| Work | Stories |
+| --- | --- |
+| LaTeX renderer with preamble preservation | US-46 |
+| PDF path per ADR-0004 | US-47 |
+| Round-trip validator and fidelity report UI | US-48, US-49 |
+| Version history, download, restore | US-50, US-51 |
+
+**Exit:** M3; fidelity thresholds met per format on the golden corpus.
+**Decisions needed:** O-2, O-3.
+
+### Sprint 5 — Conversation
+
+**Goal:** chat that knows the resume and the job description, streamed and limited.
+
+| Work | Stories |
+| --- | --- |
+| Thread model, list, history UI | US-60 |
+| SSE streaming endpoint with cancel | US-61 |
+| Context assembly and retrieval | US-62 |
+| Injection screening and scope guard | US-63 |
+| Usage panel and daily caps | US-71 |
+| Regenerate with instructions | US-52 |
+| Session management page | US-04 |
+
+**Exit:** M4; first token p95 ≤ 2 s; injected instructions refused in 100% of test cases.
+
+### Sprint 6 — Hardening and release
+
+**Goal:** the MVP meets its quality, security, and operational gates.
+
+| Work | Stories |
+| --- | --- |
+| Observability: logs, metrics, traces, alerts | US-73 |
+| Full E2E suite and accessibility pass | US-74, US-76 |
+| Security review, headers, scans, authz matrix | US-75 |
+| Load test and capacity notes | US-77 |
+| Backups, restore drill, runbook | US-78 |
+| Account deletion and purge job | US-05 |
+| Cost guard | US-72 |
+| Chat apply-to-version (if O-10 approves) | US-64 |
+
+**Exit:** M5; all release criteria in the [test plan](../04-quality/test-strategy-and-plan.md) met.
+
+## 🔗 Dependency chain
+
+```mermaid
+flowchart LR
+    accTitle: Sprint Dependency Chain
+    accDescr: Foundations enable ingest, ingest enables tailoring, tailoring enables format breadth, format breadth enables chat and release hardening.
+
+    s1["🏁 S1 skeleton"] --> s2["📥 S2 ingest"]
+    s2 --> s3["🧠 S3 tailoring"]
+    s3 --> s4["📦 S4 formats"]
+    s3 --> s5["💬 S5 chat"]
+    s4 --> s6["🚀 S6 release"]
+    s5 --> s6
+    adr1["❓ O-1 DOCX"] -.-> s3
+    adr2["❓ O-2 PDF"] -.-> s4
+    adr3["❓ O-3 LaTeX"] -.-> s4
+    adr6["❓ O-6 storage"] -.-> s2
+    adr4["❓ O-4 email"] -.-> s1
+```
+
+Critical path: `S1 → S2 → S3 → S4 → S6`. A one-sprint slip in S3 moves the MVP by a sprint;
+a slip in S5 does not block S6 unless chat is in the release scope.
+
+## 📊 Capacity and buffers
+
+| Sprint | Points | Buffer |
+| --- | ---: | --- |
+| 1 | 30 | 15% |
+| 2 | 24 | 25% (spike included) |
+| 3 | 39 | 10% — deliberately tight, flagged |
+| 4 | 33 | 15% |
+| 5 | 37 | 10% |
+| 6 | 30 | 20% (release slack) |
+
+Rules: a sprint never fills to 100% with new scope; the buffer absorbs the unknown. Sprint 3's
+buffer is only defensible because the DOCX spike completed in sprint 2.
+
+## 🚩 Release scope decision
+
+Which stories ship at M5 is a PO decision at the sprint 5 review. Proposed minimum: E1–E6 plus
+US-60–US-63, US-70–US-71, US-73–US-76. US-64 (chat apply) and US-72 (cost guard) can slip one
+sprint without breaking the core promise.
+
+## 📍 Cadence notes
+
+- Sprint 1 includes a half-day architecture walkthrough of this documentation set.
+- Every sprint demo runs against production, not a local environment.
+- Open decisions are reviewed at the start of each sprint; an unresolved decision that blocks
+  committed work triggers a re-plan in the same meeting, not a "we'll figure it out" moment.

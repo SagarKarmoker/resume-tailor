@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+next-env.d.ts
+next-env.d.ts.timestamp-*
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# generated Prisma client
+src/generated/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# artifacts (local development)
+data/
+artifacts/
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
