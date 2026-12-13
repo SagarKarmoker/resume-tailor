@@ -59,7 +59,14 @@ export function findParagraphSpans(xml: string): { start: number; end: number }[
   return spans;
 }
 
-/** Replace the paragraph's text, keeping paragraph properties and the first run's formatting. */
+/**
+ * Replace the paragraph's text, keeping paragraph properties and per-run formatting.
+ *
+ * The new text is distributed across the existing runs proportionally to their original
+ * lengths (last run takes the remainder), so a bullet like "**Reduced latency:** cut p99…"
+ * keeps its bold lead-in instead of collapsing the whole paragraph into the first run's
+ * style. Run properties themselves are never touched — only each `<w:t>` body changes.
+ */
 export function replaceParagraphText(paragraphXml: string, text: string): string {
   const openEnd = paragraphXml.indexOf(">");
   if (openEnd === -1) return paragraphXml;
@@ -73,14 +80,53 @@ export function replaceParagraphText(paragraphXml: string, text: string): string
   const matches = [...body.matchAll(TEXT_NODE)];
   if (matches.length === 0) return paragraphXml;
 
+  const innerLength = (nodeXml: string): number => {
+    const inner = nodeXml
+      .replace(/^<w:t[^>]*>/, "")
+      .replace(/<\/w:t>$/, "")
+      .replace(/&[^;]+;/g, "x");
+    return inner.length;
+  };
+  const lengths = matches.map((match) => innerLength(match[0]));
+  const totalLength = lengths.reduce((sum, length) => sum + length, 0);
+
+  // Boundaries between runs: proportional to original run lengths, snapped to the
+  // nearest space so a bold lead-in does not end mid-word ("Redis-back|ed").
+  const boundaries: number[] = [0];
+  if (totalLength > 0) {
+    let cumulative = 0;
+    for (let index = 0; index < lengths.length - 1; index += 1) {
+      cumulative += lengths[index] ?? 0;
+      const ideal = Math.round((text.length * cumulative) / totalLength);
+      let boundary = ideal;
+      for (let offset = 0; offset <= text.length; offset += 1) {
+        if (text[ideal + offset] === " ") {
+          boundary = ideal + offset;
+          break;
+        }
+        if (ideal - offset >= 0 && text[ideal - offset] === " ") {
+          boundary = ideal - offset;
+          break;
+        }
+        if (ideal + offset >= text.length && ideal - offset < 0) break;
+      }
+      boundaries.push(
+        Math.max(boundaries[boundaries.length - 1] ?? 0, Math.min(boundary, text.length)),
+      );
+    }
+  }
+  boundaries.push(text.length);
+
+  const sliceFor = (index: number): string => {
+    if (totalLength === 0) return index === 0 ? text : "";
+    return text.slice(boundaries[index] ?? 0, boundaries[index + 1] ?? text.length);
+  };
+
   let output = "";
   let lastIndex = 0;
   matches.forEach((match, index) => {
     output += body.slice(lastIndex, match.index);
-    output +=
-      index === 0
-        ? `<w:t xml:space="preserve">${escapeXml(text)}</w:t>`
-        : '<w:t xml:space="preserve"></w:t>';
+    output += `<w:t xml:space="preserve">${escapeXml(sliceFor(index))}</w:t>`;
     lastIndex = match.index + match[0].length;
   });
   output += body.slice(lastIndex);

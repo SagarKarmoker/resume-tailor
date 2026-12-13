@@ -174,7 +174,52 @@ describe("DOCX renderer", () => {
     expect(replaced).toContain('<w:pStyle w:val="ListParagraph"/>');
     expect(replaced).toContain("<w:numPr>");
     expect(replaced).toContain("<w:rPr><w:b/></w:rPr>");
-    expect(replaced).toContain("New &amp; safer");
     expect(replaced).not.toContain("Old");
+    // Full text survives across the runs (proportional distribution, escaped).
+    const joined = [...replaced.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)]
+      .map((match) => match[1])
+      .join("")
+      .replaceAll("&amp;", "&");
+    expect(joined).toBe("New & safer");
+  });
+
+  it("distributes rewritten text across runs so bold lead-ins keep their formatting", () => {
+    const paragraph =
+      '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>' +
+      "<w:r><w:rPr><w:b/></w:rPr><w:t>Reduced latency:</w:t></w:r>" +
+      "<w:r><w:t> cut p99 by 40% across services</w:t></w:r></w:p>";
+    const replaced = replaceParagraphText(
+      paragraph,
+      "Cut p99 latency by 42% (480ms to 280ms) at peak load",
+    );
+
+    const runs = [...replaced.matchAll(/<w:r[\s\S]*?<\/w:r>/g)].map((match) => match[0]);
+    expect(runs).toHaveLength(2);
+    // Bold run keeps <w:b/> and carries the leading slice (16/47 of the text); plain run the rest.
+    expect(runs[0]).toContain("<w:b/>");
+    expect(runs[0]).toContain("Cut p99 latency by");
+    expect(runs[0]).not.toContain("peak load");
+    expect(runs[1]).not.toContain("<w:b/>");
+    expect(runs[1]).toContain("peak load");
+    const joined = [...replaced.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)]
+      .map((match) => match[1])
+      .join("");
+    expect(joined).toBe("Cut p99 latency by 42% (480ms to 280ms) at peak load");
+  });
+
+  it("snaps run boundaries to word breaks instead of splitting words", () => {
+    const paragraph =
+      "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Idempotent payments: </w:t></w:r>" +
+      "<w:r><w:t>designed a Redis-backed deduplication flow reducing duplicate charges</w:t></w:r></w:p>";
+    const replaced = replaceParagraphText(
+      paragraph,
+      "Designed a Redis-backed idempotent payments deduplication flow, reducing duplicate provider charges",
+    );
+
+    const runs = [...replaced.matchAll(/<w:r[\s\S]*?<\/w:r>/g)].map((match) => match[0]);
+    // Bold slice ends at a word boundary — no mid-word split like "Redis-back|ed".
+    expect(runs[0]).toContain("Designed a Redis-backed");
+    expect(runs[0]).not.toContain("Redis-back</w:t>");
+    expect(runs[1]).toContain("idempotent payments deduplication");
   });
 });
