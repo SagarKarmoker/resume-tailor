@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 
 import type { ResumeRecord } from "@/domain/resume/types";
 import type { ParsedDocument } from "@/domain/document/types";
-import { compareFidelity, type FidelityReport } from "@/domain/document/fidelity";
+import {
+  compareFidelity,
+  comparePdfFidelity,
+  type FidelityReport,
+} from "@/domain/document/fidelity";
 import { diffDocuments, type DocumentDiff } from "@/domain/document/diff";
 import type { BlobStore } from "@/ports/blob-store";
 import type { ResumeRepository } from "@/ports/resume-repository";
@@ -42,6 +46,21 @@ export interface VersionComparison {
   fidelity: FidelityReport;
 }
 
+function rewritesFromDiff(diff: DocumentDiff): Record<string, string> {
+  const rewrites: Record<string, string> = {};
+  for (const section of diff.sections) {
+    for (const block of section.blocks) {
+      if (block.status !== "changed") continue;
+      const text = block.after
+        .map((segment) => segment.text)
+        .join("")
+        .trim();
+      if (text.length > 0) rewrites[block.id] = text;
+    }
+  }
+  return rewrites;
+}
+
 export async function buildVersionComparison(
   deps: VersionComparisonDeps,
   input: VersionComparisonInput,
@@ -67,11 +86,16 @@ export async function buildVersionComparison(
 
   const source = await deps.parse({ ...renderInput, bytes: sourceBytes });
   const output = await deps.parse({ ...renderInput, bytes: outputBytes });
+  const diff = diffDocuments(source, output);
 
-  return {
-    resume,
-    version,
-    diff: diffDocuments(source, output),
-    fidelity: compareFidelity(source, output),
-  };
+  // PDFs are gated with the medium-fidelity comparator at run time (ADR-0004); the
+  // comparison screen must judge by the same rule or every PDF version would be
+  // reported as a round-trip failure. Rewrites are reconstructed from the diff's
+  // changed blocks so the comparator expects the tailored text, not the original.
+  const fidelity =
+    source.format === "pdf"
+      ? comparePdfFidelity(source, output, rewritesFromDiff(diff))
+      : compareFidelity(source, output);
+
+  return { resume, version, diff, fidelity };
 }
