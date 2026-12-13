@@ -1,4 +1,5 @@
 import type { ParsedDocument } from "@/domain/document/types";
+import { emitProgress, type ProgressSink } from "@/domain/tailoring/progress";
 import type { TailoringResult } from "@/pipelines/tailoring/graph";
 import type { BlobStore } from "@/ports/blob-store";
 import type { DocumentRenderer } from "@/ports/document-renderer";
@@ -44,6 +45,8 @@ export interface RunTailoringDeps {
   promptVersion: string;
   lockTtlSeconds?: number;
   now?: () => Date;
+  /** Stage listener; the HTTP route turns these into `progress` events on the stream. */
+  onProgress?: ProgressSink;
 }
 
 export interface RunTailoringInput {
@@ -86,7 +89,18 @@ export async function runTailoringJob(
   let runCreated = false;
 
   try {
+    emitProgress(deps.onProgress, {
+      node: "load_source",
+      message: "Reading the stored original",
+      pct: 8,
+    });
     const sourceBytes = await deps.blobStore.get(resume.source.key);
+
+    emitProgress(deps.onProgress, {
+      node: "parse",
+      message: "Re-parsing the original file",
+      pct: 15,
+    });
     const document = await deps.parse({
       filename: resume.source.filename,
       mimeType: resume.source.mimeType,
@@ -114,6 +128,12 @@ export async function runTailoringJob(
       tailored.plan.rewrites.map((change) => [change.blockId, change.text]),
     );
     const renderer = deps.rendererFor(document.format);
+
+    emitProgress(deps.onProgress, {
+      node: "render",
+      message: "Writing the tailored file in place",
+      pct: 82,
+    });
     const rendered = await renderValidated(
       {
         renderer,
@@ -123,8 +143,20 @@ export async function runTailoringJob(
       { document, sourceBytes, rewrites },
     );
 
+    emitProgress(deps.onProgress, {
+      node: "round_trip",
+      message: "Comparing the output with the original",
+      pct: 90,
+    });
+
     const versionId = newObjectIdHex();
     const blobKey = `u/${input.userId}/v/${versionId}/output.${extensionFor(document.format)}`;
+
+    emitProgress(deps.onProgress, {
+      node: "store",
+      message: "Storing the verified version",
+      pct: 96,
+    });
     const blob = await deps.blobStore.put(blobKey, rendered.result.bytes, {
       contentType: resume.source.mimeType,
     });

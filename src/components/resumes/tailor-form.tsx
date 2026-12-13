@@ -18,6 +18,54 @@ interface RunResponse {
   changes: { blockId: string; text: string; rationale: string }[];
 }
 
+interface StreamFrame {
+  event: string;
+  data: string;
+}
+
+/**
+ * Minimal SSE reader: frames are separated by a blank line, `event:` names the frame and repeated
+ * `data:` lines are joined with newlines. Comments (heartbeats) are dropped here.
+ */
+async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamFrame> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const raw = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+
+        const frame = parseFrame(raw);
+        if (frame !== undefined) yield frame;
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function parseFrame(raw: string): StreamFrame | undefined {
+  let event = "message";
+  const data: string[] = [];
+
+  for (const line of raw.split("\n")) {
+    if (line.startsWith(":") || line.length === 0) continue;
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+  }
+
+  return data.length === 0 ? undefined : { event, data: data.join("\n") };
+}
+
 /**
  * Tailoring form (US-42, US-43, US-49).
  *
@@ -35,10 +83,12 @@ export function TailorForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [result, setResult] = useState<RunResponse | undefined>();
+  const [progress, setProgress] = useState<{ message: string; pct: number } | undefined>();
 
   async function submit(formData: FormData) {
     setError(undefined);
     setResult(undefined);
+    setProgress(undefined);
 
     const jobDescription = String(formData.get("jobDescription") ?? "").trim();
     if (jobDescription.length < 40) {
@@ -50,27 +100,48 @@ export function TailorForm({
     try {
       const response = await fetch("/api/runs", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
         body: JSON.stringify({
           resumeId,
           jobDescription,
           jobTitle: String(formData.get("jobTitle") ?? "").trim() || undefined,
         }),
       });
-      const payload = (await response.json().catch(() => undefined)) as
-        (RunResponse & { error?: { message?: string } }) | undefined;
 
-      if (!response.ok) {
-        setError(payload?.error?.message ?? "The run failed. Try again.");
+      const contentType = response.headers.get("content-type") ?? "";
+      const streaming =
+        response.ok && response.body !== null && contentType.includes("text/event-stream");
+
+      if (!streaming) {
+        const payload = (await response.json().catch(() => undefined)) as
+          (RunResponse & { error?: { message?: string } }) | undefined;
+
+        if (!response.ok) {
+          setError(payload?.error?.message ?? "The run failed. Try again.");
+          return;
+        }
+        setResult(payload as RunResponse);
+        router.refresh();
         return;
       }
 
-      setResult(payload as RunResponse);
+      for await (const frame of readFrames(response.body as ReadableStream<Uint8Array>)) {
+        if (frame.event === "progress") {
+          const update = JSON.parse(frame.data) as { message: string; pct: number };
+          setProgress({ message: update.message, pct: update.pct });
+        } else if (frame.event === "done") {
+          setResult(JSON.parse(frame.data) as RunResponse);
+        } else if (frame.event === "error") {
+          const failure = JSON.parse(frame.data) as { message?: string };
+          setError(failure.message ?? "The run failed. Try again.");
+        }
+      }
       router.refresh();
     } catch {
       setError("The request could not be sent. Check your connection and try again.");
     } finally {
       setBusy(false);
+      setProgress(undefined);
     }
   }
 
@@ -117,6 +188,21 @@ export function TailorForm({
           <Alert variant="destructive" title="Run failed">
             {error}
           </Alert>
+        ) : null}
+
+        {progress !== undefined ? (
+          <div role="status" aria-live="polite" className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+              <span>{progress.message}</span>
+              <span className="tabular-nums">{progress.pct}%</span>
+            </div>
+            <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-200"
+                style={{ width: `${Math.max(progress.pct, 2)}%` }}
+              />
+            </div>
+          </div>
         ) : null}
 
         <div>

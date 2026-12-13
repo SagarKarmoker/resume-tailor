@@ -124,10 +124,16 @@ existing resume and `"duplicate": true`, so the UI can offer reuse instead of do
 Idempotency: the client may send `Idempotency-Key`. Replaying the same key within 10 minutes
 returns the original run instead of a second one.
 
-> 📌 **As built (2026-12-13):** `POST /api/runs` is synchronous — it returns the completed run, the
-> version record and the accepted changes in one response, and respects the 10 req/min AI limit.
-> The run lock, run/version persistence and the round-trip gate are in place; SSE progress,
-> `Idempotency-Key` replay and `GET /api/runs/:id` are the next increment.
+> 📌 **As built (2026-12-13):** `POST /api/runs` has two shapes. With `Accept: text/event-stream`
+> it streams `progress` events (one per stage: `load_source`, `parse`, `analyze`, `propose`,
+> `validate`, `repair`, `render`, `round_trip`, `store`), a `: ping` heartbeat every 15 s, and
+> exactly one terminal `done` (carrying the same body as the JSON response, plus `pct: 100`) or
+> `error` event. Without that header it stays synchronous and returns the completed run, the
+> version and the accepted changes as `201`. Both paths respect the 10 req/min AI limit.
+>
+> Streaming on the same request keeps the run and its progress in one lifecycle; a separate
+> `GET /api/runs/{id}/events` for reconnects arrives with background execution. `Idempotency-Key`
+> replay, `GET /api/runs/:id` and the cancellation route are still pending.
 
 ## 📡 Streaming events
 

@@ -83,7 +83,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-70 thread scope | `ChatThread`, `/api/threads` | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
 | R-71 context | `assemble_context` | TC-CHAT-03 | US-62 | 5 | ✅ Designed |
-| R-72 streaming | SSE helper, chat route | TC-CHAT-01, TC-CHAT-02 | US-61 | 5 | ✅ Designed |
+| R-72 streaming | `lib/sse.ts`, run route stream, chat route | TC-CHAT-01, TC-CHAT-02, TC-RUN-01 | US-61 | 5 | 🟡 Streaming implemented for runs; chat stream pending |
 | R-73 persistence | `ChatMessage`, thread APIs | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
 | R-74 apply to version | `interrupt` + version service | — | US-64 | 6 | ⚠️ Blocked by O-10 |
 | R-75 scope honesty | system prompt + refusal copy | TC-CHAT-05 | US-63 | 5 | ✅ Designed |

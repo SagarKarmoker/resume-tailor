@@ -94,6 +94,7 @@ Reviewers check assertion quality.
 | TC-VER-02 | Integration | Version history ordered, deletable, original restorable | R-61, R-63, R-64 |
 | TC-VER-03 | Integration | Missing artifact returns `410` with regeneration guidance | US-50 |
 | TC-VER-04 | Unit | Side-by-side diff pairs blocks, marks word-level edits, and refuses a checksum-mismatched version | R-58, R-60 |
+| TC-RUN-01 | Unit | Run stream frames are named JSON, heartbeats are comments, and progress never goes backwards | R-72, R-84 |
 | TC-CHAT-01 | Integration | SSE emits ordered `progress`/`token` and exactly one terminal event | R-72 |
 | TC-CHAT-02 | Integration | Client disconnect aborts upstream within 5 s | R-72 |
 | TC-CHAT-03 | Unit | Context includes resume blocks and JD requirements, budgeted | R-71 |

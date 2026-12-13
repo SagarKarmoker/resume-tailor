@@ -4,6 +4,7 @@ import type { ParsedDocument } from "@/domain/document/types";
 import type { ChangePlan, Requirements } from "@/domain/tailoring/change-plan";
 import { parseChangePlan, parseRequirements } from "@/domain/tailoring/change-plan";
 import { validateRewrites, type ClaimViolation } from "@/domain/tailoring/claims";
+import { emitProgress, type ProgressSink } from "@/domain/tailoring/progress";
 import type { LlmGateway } from "@/ports/llm-gateway";
 import { AppError } from "@/lib/errors";
 
@@ -71,6 +72,8 @@ export interface TailoringDeps {
   rewriteModel: string;
   maxRepairPasses?: number;
   maxOutputTokens?: number;
+  /** Optional progress listener; the run route forwards these events to the client. */
+  onProgress?: ProgressSink;
 }
 
 export interface TailoringResult {
@@ -95,6 +98,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
   const maxOutputTokens = deps.maxOutputTokens ?? 4_000;
 
   const analyze = async (state: TailoringStateType) => {
+    emitProgress(deps.onProgress, {
+      node: "analyze",
+      message: "Reading the requirements that matter",
+      pct: 25,
+    });
+
     const completion = await deps.gateway.complete({
       model: deps.analysisModel,
       messages: [
@@ -114,6 +123,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
   };
 
   const propose = async (state: TailoringStateType) => {
+    emitProgress(deps.onProgress, {
+      node: "propose",
+      message: "Rewriting the addressed lines",
+      pct: 45,
+    });
+
     const requirements = state.requirements;
     if (requirements === null) {
       throw new AppError("MODEL_OUTPUT_INVALID", "The job analysis is missing");
@@ -139,6 +154,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
   };
 
   const validate = async (state: TailoringStateType) => {
+    emitProgress(deps.onProgress, {
+      node: "validate",
+      message: "Checking every rewrite against your original",
+      pct: 60,
+    });
+
     const plan = state.plan ?? { rewrites: [] };
     const rewrites = Object.fromEntries(
       plan.rewrites.map((change) => [change.blockId, change.text]),
@@ -151,6 +172,12 @@ export function buildTailoringGraph(deps: TailoringDeps) {
   };
 
   const repair = async (state: TailoringStateType) => {
+    emitProgress(deps.onProgress, {
+      node: "repair",
+      message: "Repairing a rewrite that failed the checks",
+      pct: 70,
+    });
+
     if (state.requirements === null) {
       throw new AppError("MODEL_OUTPUT_INVALID", "The job analysis is missing");
     }

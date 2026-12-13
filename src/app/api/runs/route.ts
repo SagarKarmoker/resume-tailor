@@ -10,19 +10,28 @@ import {
 import { MongoRunLockRepository } from "@/adapters/persistence/mongo/run-lock-repository";
 import { getBlobStore } from "@/adapters/blob";
 import { getLlmGateway } from "@/adapters/llm";
-import { runTailoringJob } from "@/application/tailoring/run-tailoring";
+import {
+  runTailoringJob,
+  type RunTailoringDeps,
+  type RunTailoringInput,
+} from "@/application/tailoring/run-tailoring";
+import type { ProgressSink } from "@/domain/tailoring/progress";
 import { PROMPT_VERSION } from "@/pipelines/tailoring/prompts";
 import { runTailoring } from "@/pipelines/tailoring/graph";
-import { AppError } from "@/lib/errors";
+import { AppError, toPublicError } from "@/lib/errors";
 import { serverEnv } from "@/lib/env";
 import { handler, jsonOk, rateLimitHeaders, takeAiToken } from "@/lib/http";
 import { requireUser } from "@/lib/session";
+import { SSE_HEARTBEAT_MS, eventStreamResponse, sseBytes, sseComment, sseFrame } from "@/lib/sse";
 
 /**
- * Create a tailoring run (R-40, R-42, R-46, R-80).
+ * Create a tailoring run (R-40, R-42, R-46, R-72, R-80).
  *
- * Synchronous for now: the client waits for the validated version. Streaming progress and a queue
- * are the next step; the response shape already matches what the SSE endpoint will emit.
+ * A client that asks for `text/event-stream` gets the run as it happens: one `progress` event per
+ * stage, a comment heartbeat every 15 s, and exactly one terminal event — `done` with the same
+ * payload the JSON response carries, or `error` with the public error envelope. Clients that send
+ * a normal `Accept` header keep the synchronous JSON path, because a crawler or an internal caller
+ * should not have to parse a stream to read one run.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,6 +42,33 @@ const BodySchema = z.object({
   jobTitle: z.string().max(120).optional(),
   company: z.string().max(120).optional(),
 });
+
+function buildDeps(onProgress?: ProgressSink): RunTailoringDeps {
+  const env = serverEnv();
+
+  return {
+    resumes: new MongoResumeRepository(),
+    runs: new MongoRunRepository(),
+    versions: new MongoVersionRepository(),
+    locks: new MongoRunLockRepository(),
+    blobStore: getBlobStore(),
+    parse: (input) => createParserFor(input.filename, input.mimeType).parse(input),
+    rendererFor: (format) => createRenderer(format),
+    tailor: (input) =>
+      runTailoring(
+        {
+          gateway: getLlmGateway(),
+          analysisModel: env.LLM_MODEL_ANALYSIS,
+          rewriteModel: env.LLM_MODEL_REWRITE,
+          ...(onProgress ? { onProgress } : {}),
+        },
+        { document: input.document, jobDescription: input.jobDescription },
+      ),
+    model: env.LLM_MODEL_REWRITE,
+    promptVersion: PROMPT_VERSION,
+    ...(onProgress ? { onProgress } : {}),
+  };
+}
 
 export const POST = handler(async (request, _context, requestId) => {
   const user = await requireUser();
@@ -55,46 +91,87 @@ export const POST = handler(async (request, _context, requestId) => {
   }
 
   const limit = await takeAiToken(user.id);
-  const env = serverEnv();
 
-  const result = await runTailoringJob(
-    {
-      resumes: new MongoResumeRepository(),
-      runs: new MongoRunRepository(),
-      versions: new MongoVersionRepository(),
-      locks: new MongoRunLockRepository(),
-      blobStore: getBlobStore(),
-      parse: (input) => createParserFor(input.filename, input.mimeType).parse(input),
-      rendererFor: (format) => createRenderer(format),
-      tailor: (input) =>
-        runTailoring(
-          {
-            gateway: getLlmGateway(),
-            analysisModel: env.LLM_MODEL_ANALYSIS,
-            rewriteModel: env.LLM_MODEL_REWRITE,
-          },
-          { document: input.document, jobDescription: input.jobDescription },
-        ),
-      model: env.LLM_MODEL_REWRITE,
-      promptVersion: PROMPT_VERSION,
-    },
-    {
-      userId: user.id,
-      resumeId: parsed.data.resumeId,
-      jobDescription: parsed.data.jobDescription,
-      ...(parsed.data.jobTitle ? { jobTitle: parsed.data.jobTitle } : {}),
-      ...(parsed.data.company ? { company: parsed.data.company } : {}),
-    },
-  );
+  const input: RunTailoringInput = {
+    userId: user.id,
+    resumeId: parsed.data.resumeId,
+    jobDescription: parsed.data.jobDescription,
+    ...(parsed.data.jobTitle ? { jobTitle: parsed.data.jobTitle } : {}),
+    ...(parsed.data.company ? { company: parsed.data.company } : {}),
+  };
 
-  return jsonOk(
-    {
-      run: result.run,
-      version: result.version,
-      fidelity: result.fidelity,
-      repairs: result.repairs,
-      changes: result.changes,
+  const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
+  if (!wantsStream) {
+    const result = await runTailoringJob(buildDeps(), input);
+    return jsonOk(
+      {
+        run: result.run,
+        version: result.version,
+        fidelity: result.fidelity,
+        repairs: result.repairs,
+        changes: result.changes,
+      },
+      { status: 201, requestId, headers: rateLimitHeaders(limit.result) },
+    );
+  }
+
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      let closed = false;
+
+      const write = (chunk: string) => {
+        if (closed) return;
+        try {
+          controller.enqueue(sseBytes(chunk));
+        } catch {
+          closed = true;
+        }
+      };
+      const send = (event: string, data: unknown) => write(sseFrame(event, data));
+
+      const heartbeat = setInterval(() => write(sseComment()), SSE_HEARTBEAT_MS);
+      const stop = () => {
+        clearInterval(heartbeat);
+        closed = true;
+      };
+
+      // A disconnected client stops the writes; the run itself is not cancelled mid-model call,
+      // because a half-applied version would be worse than an orphaned run record.
+      request.signal.addEventListener("abort", stop);
+
+      void (async () => {
+        try {
+          const result = await runTailoringJob(
+            buildDeps((event) => send("progress", event)),
+            input,
+          );
+          send("done", {
+            pct: 100,
+            versionId: result.version.id,
+            tokens: { in: result.run.tokensIn, out: result.run.tokensOut },
+            run: result.run,
+            version: result.version,
+            fidelity: result.fidelity,
+            repairs: result.repairs,
+            changes: result.changes,
+          });
+        } catch (error) {
+          const { body: failure } = toPublicError(error, requestId);
+          send("error", failure.error);
+        } finally {
+          stop();
+          try {
+            controller.close();
+          } catch {
+            // The consumer already closed the stream.
+          }
+        }
+      })();
     },
-    { status: 201, requestId, headers: rateLimitHeaders(limit.result) },
-  );
+  });
+
+  return eventStreamResponse(stream, {
+    requestId,
+    headers: rateLimitHeaders(limit.result),
+  });
 });
