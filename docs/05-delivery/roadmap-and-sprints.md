@@ -80,8 +80,25 @@ gantt
 > `/resumes/:id/versions/:vid` re-parses the original and the stored version, verifies the version
 > checksum, and renders a block-paired, word-level comparison that flags a changed identity block.
 > SSE progress is live on the run route: one event per stage, a heartbeat, and a single
-> terminal event, with the synchronous JSON path kept for callers that do not stream. PDF
-> re-render is the remaining renderer.
+> terminal event, with the synchronous JSON path kept for callers that do not stream.
+>
+> PDF output is now shipped (ADR-0004 Option A): a pdf-lib text re-render of the parsed blocks
+> behind a PDF-specific round-trip comparator (`comparePdfFidelity`), with the fidelity limits
+> disclosed in the UI. Sprint 5 chat MVP is also in: threads/messages persisted via the existing
+> contract models, context grounded in the resume + latest completed run's job description,
+> pre-model injection screening, rate-limited JSON + SSE (`delta` → `done`), and a chat panel on
+> the resume page — advise-only (apply-to-version still blocked by O-10). All three formats now
+> round-trip; remaining work is Sprint 6 hardening (usage caps/cost guard, account deletion,
+> observability, load/security gates) plus the other open decisions (O-4, O-6, O-8, O-9, O-11).
+>
+> Usage accounting and observability are now in: `UsageDaily` counters recorded on runs, chat
+> and uploads with daily run/upload caps, a monthly budget guard (prices via
+> `LLM_INPUT_USD_PER_1K`/`LLM_OUTPUT_USD_PER_1K`; ≥80% warns, 100% pauses AI routes) surfaced in
+> a usage panel and `GET /api/me/usage`; a sessions page (list/revoke); Prometheus metrics at
+> `/api/metrics` (token-gated), CSP + production HSTS, compose healthchecks and a documented
+> backup script. Failed runs still record nothing (their upstream token spend is not counted).
+> Still open: account deletion/purge (O-9), email transport (O-4), storage (O-6), JD upload
+> (O-8), rate-limit scope confirmation (O-11), load/accessibility gates and the restore drill.
 >
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).

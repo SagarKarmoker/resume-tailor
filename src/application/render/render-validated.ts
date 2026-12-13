@@ -1,4 +1,8 @@
-import { compareFidelity, type FidelityReport } from "@/domain/document/fidelity";
+import {
+  compareFidelity,
+  comparePdfFidelity,
+  type FidelityReport,
+} from "@/domain/document/fidelity";
 import type { ParsedDocument } from "@/domain/document/types";
 import type { DocumentRenderer, RenderRequest, RenderResult } from "@/ports/document-renderer";
 import { AppError } from "@/lib/errors";
@@ -9,6 +13,10 @@ import { AppError } from "@/lib/errors";
  * A rendered file is only accepted after it has been parsed again and compared with the source
  * structure. A renderer that drops a section or rewrites an identity block fails here, so a broken
  * artifact is never offered for download.
+ *
+ * PDF is the exception (ADR-0004): a re-rendered PDF legitimately changes page sections and
+ * block segmentation, so it is judged by the disclosed MEDIUM comparator instead of the strict
+ * structural one.
  */
 export interface RenderValidatedDeps {
   renderer: DocumentRenderer;
@@ -37,7 +45,10 @@ export async function renderValidated(
     });
   }
 
-  const fidelity = compareFidelity(request.document, roundTrip);
+  const fidelity =
+    request.document.format === "pdf"
+      ? comparePdfFidelity(request.document, roundTrip, request.rewrites)
+      : compareFidelity(request.document, roundTrip);
   if (!fidelity.valid) {
     throw new AppError("RENDER_FAILED", "The rendered file did not survive the round-trip check", {
       details: { failures: fidelity.failures, score: fidelity.score },

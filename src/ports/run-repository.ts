@@ -78,6 +78,11 @@ export interface RunRepository {
   create(input: NewRun): Promise<TailoringRunRecord>;
   findForUser(userId: string, id: string): Promise<TailoringRunRecord | undefined>;
   listForResume(userId: string, resumeId: string, limit?: number): Promise<TailoringRunRecord[]>;
+  /** Latest completed run for a resume, newest first — chat context grounds in its job description (R-71). */
+  findLatestCompletedForResume(
+    userId: string,
+    resumeId: string,
+  ): Promise<TailoringRunRecord | undefined>;
   markRunning(id: string, startedAt: Date): Promise<void>;
   markCompleted(input: {
     id: string;

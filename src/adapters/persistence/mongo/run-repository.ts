@@ -141,6 +141,17 @@ export class MongoRunRepository implements RunRepository {
     return rows.map(toRun);
   }
 
+  async findLatestCompletedForResume(
+    userId: string,
+    resumeId: string,
+  ): Promise<TailoringRunRecord | undefined> {
+    const row = (await getOrm()
+      .orm.tailoring_runs.where({ userId, resumeId, status: "completed" })
+      .orderBy({ createdAt: -1 })
+      .first()) as unknown as RunRow | null;
+    return row === null ? undefined : toRun(row);
+  }
+
   async markRunning(id: string, startedAt: Date): Promise<void> {
     await getOrm()
       .orm.tailoring_runs.where({ id })

@@ -8,6 +8,7 @@ import {
   MongoVersionRepository,
 } from "@/adapters/persistence/mongo/run-repository";
 import { MongoRunLockRepository } from "@/adapters/persistence/mongo/run-lock-repository";
+import { MongoUsageRepository } from "@/adapters/persistence/mongo/usage-repository";
 import { getBlobStore } from "@/adapters/blob";
 import { getLlmGateway } from "@/adapters/llm";
 import {
@@ -15,11 +16,13 @@ import {
   type RunTailoringDeps,
   type RunTailoringInput,
 } from "@/application/tailoring/run-tailoring";
+import { UsageService } from "@/application/usage/usage-service";
 import type { ProgressSink } from "@/domain/tailoring/progress";
 import { PROMPT_VERSION } from "@/pipelines/tailoring/prompts";
 import { runTailoring } from "@/pipelines/tailoring/graph";
 import { AppError, toPublicError } from "@/lib/errors";
 import { serverEnv } from "@/lib/env";
+import { requestLogger } from "@/lib/logger";
 import { handler, jsonOk, rateLimitHeaders, takeAiToken } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 import { SSE_HEARTBEAT_MS, eventStreamResponse, sseBytes, sseComment, sseFrame } from "@/lib/sse";
@@ -42,6 +45,21 @@ const BodySchema = z.object({
   jobTitle: z.string().max(120).optional(),
   company: z.string().max(120).optional(),
 });
+
+/** Usage accounting wiring (US-71/72): caps and cost rates come from validated env. */
+function buildUsageService(requestId: string, userId: string): UsageService {
+  const env = serverEnv();
+  const log = requestLogger(requestId, userId);
+  return new UsageService({
+    usage: new MongoUsageRepository(),
+    dailyRunCap: env.DAILY_RUN_CAP,
+    dailyUploadCap: env.DAILY_UPLOAD_CAP,
+    monthlyBudgetUsd: env.MONTHLY_BUDGET_USD,
+    inputUsdPer1k: env.LLM_INPUT_USD_PER_1K,
+    outputUsdPer1k: env.LLM_OUTPUT_USD_PER_1K,
+    warn: (msg, fields) => log.warn(fields, msg),
+  });
+}
 
 function buildDeps(onProgress?: ProgressSink): RunTailoringDeps {
   const env = serverEnv();
@@ -92,6 +110,12 @@ export const POST = handler(async (request, _context, requestId) => {
 
   const limit = await takeAiToken(user.id);
 
+  // Daily run cap + monthly budget guard run after the rate limit and before any model spend.
+  const usageService = buildUsageService(requestId, user.id);
+  const budgetState = await usageService.assertRunAllowed(user.id);
+  const budgetHeaders: Record<string, string> =
+    budgetState === "disabled" ? {} : { "x-budget-state": budgetState };
+
   const input: RunTailoringInput = {
     userId: user.id,
     resumeId: parsed.data.resumeId,
@@ -103,6 +127,9 @@ export const POST = handler(async (request, _context, requestId) => {
   const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
   if (!wantsStream) {
     const result = await runTailoringJob(buildDeps(), input);
+    // Usage is recorded only after a successful run; failure paths above never reach here, so a
+    // failed run does not consume daily quota or budget in the usage counters.
+    await usageService.recordRun(user.id, result.run.tokensIn, result.run.tokensOut);
     return jsonOk(
       {
         run: result.run,
@@ -111,7 +138,11 @@ export const POST = handler(async (request, _context, requestId) => {
         repairs: result.repairs,
         changes: result.changes,
       },
-      { status: 201, requestId, headers: rateLimitHeaders(limit.result) },
+      {
+        status: 201,
+        requestId,
+        headers: { ...rateLimitHeaders(limit.result), ...budgetHeaders },
+      },
     );
   }
 
@@ -145,6 +176,16 @@ export const POST = handler(async (request, _context, requestId) => {
             buildDeps((event) => send("progress", event)),
             input,
           );
+          // Only successful runs are recorded; a failure above is sent as `error` and records
+          // nothing. A recording failure must not turn a completed run into an error event.
+          try {
+            await usageService.recordRun(user.id, result.run.tokensIn, result.run.tokensOut);
+          } catch (error) {
+            requestLogger(requestId, user.id).warn(
+              { err: error, runId: result.run.id },
+              "failed to record run usage",
+            );
+          }
           send("done", {
             pct: 100,
             versionId: result.version.id,
@@ -172,6 +213,6 @@ export const POST = handler(async (request, _context, requestId) => {
 
   return eventStreamResponse(stream, {
     requestId,
-    headers: rateLimitHeaders(limit.result),
+    headers: { ...rateLimitHeaders(limit.result), ...budgetHeaders },
   });
 });

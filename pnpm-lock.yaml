@@ -59,6 +59,9 @@ importers:
       next:
         specifier: 16.5.1
         version: 16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       pino:
         specifier: 10.4.0
         version: 10.4.0
@@ -111,9 +114,6 @@ importers:
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)
-      pdf-lib:
-        specifier: 1.17.1
-        version: 1.17.1
       prettier:
         specifier: 3.10.2
         version: 3.10.2

@@ -48,7 +48,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-16 hostile files | upload rules, content-length guard, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Implemented |
 | R-17 resume library | `GET /api/resumes`, resume list UI | TC-UP-03, TC-INT-03 | US-26 | 3 | ✅ Implemented |
 | R-18 parse sandbox | timeout + memory caps | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
-| R-19 quotas | quota service, `UsageDaily` | TC-UP-02 (variant) | US-26 | 3 | ⚠️ Test gap |
+| R-19 quotas | `UsageService.assertUploadAllowed`, `UsageDaily` counters | TC-UP-02 (variant), usage-service tests | US-26 | 3 | ✅ Implemented |
 | R-20 JD paste | `/api/job-descriptions` | TC-JD-01 | US-30 | 2 | ✅ Designed |
 | R-21 JD records | `JobDescription` model | TC-JD-02 | US-30 | 2 | ✅ Designed |
 | R-22 JD structure | `extract_requirements` node | TC-JD-02 | US-31 | 3 | ✅ Designed |
@@ -70,7 +70,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-50 output format | `DocumentRenderer` port + registry; DOCX and LaTeX adapters | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | 🟡 DOCX/LaTeX implemented; PDF next |
 | R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
 | R-52 DOCX fidelity | `DocxRenderer` in-place XML edits | TC-DOCX-01, TC-DOCX-02, TC-INT-10 | US-45 | 4 | ✅ Implemented |
-| R-53 PDF fidelity | PDF re-render + disclosure (ADR-0004) | TC-PDF-01 | US-47 | 4 | 🟡 Strategy accepted; renderer pending |
+| R-53 PDF fidelity | `PdfRenderer` (pdf-lib text re-render, disclosed MEDIUM) + PDF-gated round trip (`comparePdfFidelity`) + UI disclosure | TC-PDF-01, render-pdf tests | US-47 | 4 | ✅ Implemented (Option A shipped; LibreOffice Option B deferred) |
 | R-54 LaTeX preamble | `LatexRenderer`, line-addressed edits | TC-TEX-01 | US-46 | 4 | ✅ Implemented |
 | R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
 | R-56 round trip | `renderValidated` in the run path | TC-DOCX-01, TC-DOCX-03, TC-VER-01, TC-INT-07 | US-48 | 4 | 🟡 Proven for LaTeX; DOCX/PDF pending |
@@ -81,17 +81,17 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-62 regenerate | `/api/runs` with instructions | TC-GEN-06 (variant) | US-52 | 5 | ✅ Designed |
 | R-63 restore original | immutable original artifact retained | TC-VER-02, TC-INT-06 | US-50 | 5 | 🟡 Original retained and immutable; download route pending |
 | R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
-| R-70 thread scope | `ChatThread`, `/api/threads` | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
-| R-71 context | `assemble_context` | TC-CHAT-03 | US-62 | 5 | ✅ Designed |
-| R-72 streaming | `lib/sse.ts`, run route stream, chat route | TC-CHAT-01, TC-CHAT-02, TC-RUN-01 | US-61 | 5 | 🟡 Streaming implemented for runs; chat stream pending |
-| R-73 persistence | `ChatMessage`, thread APIs | TC-CHAT-01 | US-60 | 5 | ✅ Designed |
+| R-70 thread scope | `Thread` contract model, `MongoChatRepository`, `/api/resumes/[id]/chat` | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
+| R-71 context | `askChat` + `buildChatSystemPrompt` (resume text + latest completed run's JD) | TC-CHAT-03, chat-use-case tests | US-62 | 5 | ✅ Implemented |
+| R-72 streaming | `lib/sse.ts`, run route stream, chat route (`delta`→`done`) | TC-CHAT-01, TC-CHAT-02, TC-RUN-01, run-stream tests | US-61 | 5 | ✅ Implemented (single-delta; gateway is non-streaming) |
+| R-73 persistence | `ChatMessage` contract model, chat repository + APIs | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
 | R-74 apply to version | `interrupt` + version service | — | US-64 | 6 | ⚠️ Blocked by O-10 |
-| R-75 scope honesty | system prompt + refusal copy | TC-CHAT-05 | US-63 | 5 | ✅ Designed |
-| R-76 injection defence | `screen_input`, framing | TC-CHAT-04 | US-63 | 5 | ✅ Designed |
+| R-75 scope honesty | system prompt scope guard + refusal copy (`CHAT_SCOPE_REFUSAL`), advise-only UI copy | TC-CHAT-05, chat-screening tests | US-63 | 5 | ✅ Implemented |
+| R-76 injection defence | `screenChatInput` pre-model screening, resume/JD framed as data | TC-CHAT-04, chat-screening tests | US-63 | 5 | ✅ Implemented |
 | R-80 rate limit | Redis limiter, headers | TC-LIM-01, TC-LIM-04 | US-70 | 1 | ⚠️ Scope O-11 |
-| R-81 daily cap | `UsageDaily`, limiter | TC-LIM-02 | US-71 | 5 | ✅ Designed |
-| R-82 usage panel | `/api/me`, UI panel | TC-LIM-02 | US-71 | 5 | ✅ Designed |
-| R-83 cost guard | budget service + alert | — | US-72 | 6 | ⚠️ Test gap |
+| R-81 daily cap | `UsageService.assertRunAllowed/assertUploadAllowed`, `UsageDaily` | TC-LIM-02, usage-service tests | US-71 | 5 | ✅ Implemented |
+| R-82 usage panel | `GET /api/me/usage`, `UsagePanel` component | TC-LIM-02, usage-service tests | US-71 | 5 | ✅ Implemented |
+| R-83 cost guard | `budgetState` (80% warning → 100% paused), `x-budget-state` header, warn log | usage-budget + usage-service tests (80%/100%) | US-72 | 6 | ✅ Implemented |
 | R-84 single active run | `run_locks._id` primary key | TC-LIM-03, TC-INT-09 | US-42 | 3 | ✅ Implemented |
 | R-85 health | `/api/health` | TC-HEALTH-01 | US-73 | 6 | ✅ Designed |
 
@@ -112,7 +112,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | NFR-11 maintainability | boundary lint, coverage gates | CI | 1 | ✅ |
 | NFR-12 portability | Compose-only stack | Compose smoke test | 1 | ✅ |
 | NFR-13 cost | token ceilings, ledger | cost dashboard | 6 | ✅ |
-| NFR-14 budget guard | guard service, alert | TC-LIM-02 (variant) | 6 | ⚠️ Test gap |
+| NFR-14 budget guard | guard service, alert | TC-LIM-02 (variant), usage-budget tests | 6 | ✅ Implemented |
 | NFR-15 localisation | English copy, UTC storage | review | 6 | ✅ |
 | NFR-16 integrity | Mongo replica set, transactions | integration tests | 1 | ✅ |
 | NFR-17 AI reliability | retries, timeouts, error mapping | TC-GEN-04 | 3 | ✅ |
@@ -186,10 +186,10 @@ requirementDiagram
 
 | Gap | Action | Owner | Target |
 | --- | --- | --- | --- |
-| R-19 quota test missing | Add TC-UP-02 variant for count/storage caps | QA | Sprint 3 |
+| R-19 quota test missing | ✅ Closed — daily upload cap + usage-service tests landed (storage-bytes cap still pending) | QA | Sprint 6 |
 | R-34 citation assertion missing | Assert every change references an existing block in integration test | QA | Sprint 3 |
-| R-83 cost guard untested | Add fake-clock budget test: 80% warning, 100% pause | QA | Sprint 6 |
-| NFR-14 test missing | Same test as R-83, assert pause state and alert event | QA | Sprint 6 |
+| R-83 cost guard untested | ✅ Closed — fake-clock budget tests assert 80% warning and 100% pause | QA | Sprint 6 |
+| NFR-14 test missing | ✅ Closed — same tests as R-83 assert pause state (alert is the warn log, not a metrics series yet) | QA | Sprint 6 |
 | R-03/R-08/R-09/NFR-05/NFR-09 depend on open decisions | Close O-4 and O-9, then update rows | PO | Before sprint 2 |
 | O-12 closed (Prisma 8 RC) | Follow ADR-0010: re-verify the RC each sprint, add contract-hash to health | Backend | Rolling |
 | R-50/R-52/R-53/R-54 blocked by ADR-0003/0004/0009 | Sign off O-1, O-2, O-3 | Human owner | Before sprint 3 |

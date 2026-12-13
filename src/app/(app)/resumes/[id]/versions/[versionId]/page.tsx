@@ -91,6 +91,13 @@ export default async function VersionComparisonPage({
         </Button>
       </div>
 
+      {version.format === "pdf" ? (
+        <Alert variant="warning" title="PDF fidelity">
+          PDF output is rebuilt from the extracted text — spacing and page breaks may shift. Your
+          original file is always kept unchanged.
+        </Alert>
+      ) : null}
+
       {!fidelity.valid ? (
         <Alert variant="destructive" title="The generated file no longer matches its source">
           Failed checks: {fidelity.failures.join(", ")}. Treat this version as unverified.

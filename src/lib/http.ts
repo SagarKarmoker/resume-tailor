@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { AppError, toPublicError } from "@/lib/errors";
 import { requestLogger } from "@/lib/logger";
+import { recordRequest } from "@/lib/metrics";
 import { getRateLimiter } from "@/adapters/limiter";
 import { serverEnv } from "@/lib/env";
 import type { RateLimitResult } from "@/ports/rate-limiter";
@@ -101,6 +102,14 @@ export async function takeAiToken(userId: string): Promise<RateLimitOutcome> {
  * Wrap a route handler so every response carries a request id and every thrown error is
  * mapped once. `request.headers` stays readable for the handler.
  */
+function requestPathname(request: Request): string {
+  try {
+    return new URL(request.url).pathname || "/";
+  } catch {
+    return "/";
+  }
+}
+
 export function handler<Ctx>(
   fn: (request: Request, context: Ctx, requestId: string) => Promise<Response>,
 ): (request: Request, context: Ctx) => Promise<Response> {
@@ -108,23 +117,28 @@ export function handler<Ctx>(
     const requestId = resolveRequestId(request);
     const log = requestLogger(requestId);
     const startedAt = Date.now();
+    const path = requestPathname(request);
 
     try {
       const response = await fn(request, context, requestId);
       response.headers.set(REQUEST_ID_HEADER, requestId);
+      const durationMs = Date.now() - startedAt;
+      recordRequest({ method: request.method, path, status: response.status, durationMs });
       log.info(
-        { method: request.method, status: response.status, durationMs: Date.now() - startedAt },
+        { method: request.method, status: response.status, durationMs },
         "request completed",
       );
       return response;
     } catch (error) {
       const response = jsonError(error, requestId);
       const code = error instanceof AppError ? error.code : "INTERNAL";
+      const durationMs = Date.now() - startedAt;
+      recordRequest({ method: request.method, path, status: response.status, durationMs });
       const fields = {
         method: request.method,
         status: response.status,
         code,
-        durationMs: Date.now() - startedAt,
+        durationMs,
       };
       if (response.status >= 500) {
         log.error(fields, "request failed");

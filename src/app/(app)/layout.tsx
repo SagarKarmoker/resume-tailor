@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileStack, MessageSquare, Settings } from "lucide-react";
+import { FileStack, MessageSquare, MonitorSmartphone, Settings } from "lucide-react";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ const navigation = [
   { href: "/resumes", label: "Resumes", icon: FileStack, available: true },
   { href: "/chat", label: "Chat", icon: MessageSquare, available: false },
   { href: "/settings", label: "Settings", icon: Settings, available: false },
+  { href: "/settings/sessions", label: "Sessions", icon: MonitorSmartphone, available: true },
 ] as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

@@ -72,6 +72,107 @@ Restore procedure (drill and real):
 
 Backup success is monitored; a stale backup (> 26 h) is a **High** alert.
 
+## Metrics & alerts
+
+`GET /api/metrics` exposes Prometheus text exposition (version 0.0.4) from the in-memory
+registry in `src/lib/metrics.ts`. Every route wrapped by `handler()` records method,
+normalised path (ids replaced with `:id`, so cardinality stays flat), exact status, and
+duration. Counters are per-process and reset on restart — alert on `rate()`, never on the
+raw value across a deploy.
+
+| Series | Labels | Meaning |
+| --- | --- | --- |
+| `app_http_requests_total` | `method`, `path`, `status` | Request count by exact status (class rollups: `status=~"5.."` etc.) |
+| `app_http_request_duration_seconds_bucket` | `path`, `le` | Duration histogram, buckets 0.01–5 s plus `+Inf` |
+| `app_http_request_duration_seconds_sum` / `_count` | `path` | Histogram sum (seconds) and count |
+| `app_uptime_seconds` | — | Seconds since the process started |
+
+**Access.** Set `METRICS_TOKEN` in the server env and scrape with
+`Authorization: Bearer <token>`; a missing or wrong token returns the standard `401`
+error envelope. If `METRICS_TOKEN` is unset the endpoint is open — restrict it at the
+reverse proxy or network layer in that case, never expose it publicly. Responses carry
+`Cache-Control: no-store`.
+
+Sample Prometheus alert rules:
+
+```yaml
+groups:
+  - name: job-hunter
+    rules:
+      # 5xx rate: page when more than 5% of requests fail over 5 minutes.
+      - alert: High5xxRate
+        expr: |
+          sum(rate(app_http_requests_total{status=~"5.."}[5m]))
+          / sum(rate(app_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "5xx rate above 5% for {{ $labels.path }}"
+      # p95 latency per route: warn when the slowest routes exceed 2.5 s.
+      - alert: HighP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(app_http_request_duration_seconds_bucket[5m])) by (le, path)) > 2.5
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "p95 latency above 2.5s on {{ $labels.path }}"
+```
+
+The monthly budget guard has no metric series yet, so alert on its log signal instead:
+when the LLM gateway pauses AI features at 100% of `MONTHLY_BUDGET_USD`, the structured
+logs (and the `QUOTA_EXCEEDED` responses it produces) are the signal. Example log query
+(adjust the pattern to the exact message the gateway emits when budget pausing lands):
+
+```text
+count_over_time({service="job-hunter"} |= "QUOTA_EXCEEDED" [5m]) > 0
+```
+
+Treat a sustained budget-paused signal as a cost incident, not an availability one:
+check spend before raising the budget.
+
+## Backups
+
+`scripts/backup.sh` takes a timestamped snapshot from the running stack — a gzipped
+`mongodump` archive from the `mongo` container and a tarball of `/data/artifacts` from
+the `web` container, each with a `.sha256` sidecar — into `./backups/` (next to the
+repo root), then deletes dumps older than `RETENTION_DAYS`.
+
+```bash
+scripts/backup.sh
+RETENTION_DAYS=14 MONGO_DB=job-hunter BACKUP_DIR=/var/backups/job-hunter scripts/backup.sh
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BACKUP_DIR` | `<repo>/backups` | Where dumps land |
+| `MONGO_DB` | `job-hunter` | Database name passed to `mongodump` |
+| `RETENTION_DAYS` | `7` | Delete dumps older than this many days |
+
+The retention period itself is still an open decision (**O-9**); the script's default
+is a placeholder, not a policy. The stack must be up (`docker compose up -d`), and the
+output must be copied off-box — a backup on the same host is not a backup.
+
+Restore sketch (drill or real):
+
+```bash
+# 1. Database: drop and reload the archive into the (scratch) mongo container.
+docker compose exec -T mongo mongorestore --gzip --drop --archive < job-hunter-backup-<stamp>-mongo.gz
+# 2. Artifacts: untar into the web container's artifact directory.
+docker compose exec -T web tar -xzf - -C /data/artifacts < job-hunter-backup-<stamp>-artifacts.tgz
+# 3. Verify sidecars first: sha256sum -c job-hunter-backup-<stamp>.sha256
+```
+
+Then start the stack, hit `/api/health`, download one resume and one version, and
+compare a few artifact checksums against the database records (see *Backup and
+restore* above).
+
+> **TODO (Sprint 6 exit):** run a timed restore drill from `scripts/backup.sh` output
+> into a scratch stack and record the duration and failures here. Until that drill
+> passes, backups are unproven.
+
 ## 🚨 Incident response
 
 | Severity | Definition | Response | Communication |

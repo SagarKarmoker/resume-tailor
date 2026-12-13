@@ -35,7 +35,11 @@ repository is the source of truth; nothing important is kept in an external wiki
 | DOCX in-place renderer (styles, numbering, package parts preserved) | ✅ live, round-trip verified |
 | Side-by-side original vs generated comparison, block by block (US-49) | ✅ rebuilt from stored bytes, checksum-verified, 12 tests |
 | SSE progress on the run route (stages, heartbeat, terminal event) | ✅ live with JSON fallback, 7 tests |
-| PDF re-render | ⏭️ next |
+| PDF re-render from extracted text (disclosed MEDIUM fidelity, ADR-0004 Option A) | ✅ 11 tests |
+| Chat grounded in resume + latest job description (advise-only, injection-screened, JSON + SSE) | ✅ 32 tests |
+| Usage accounting: daily run/upload caps, monthly budget guard (80% warn → 100% pause), usage panel + `/api/me/usage` | ✅ 25 tests |
+| Sessions page (list/revoke via better-auth) | ✅ |
+| Prometheus metrics (`/api/metrics`, token-gated), CSP + production HSTS, compose healthchecks, backup script | ✅ 8 tests |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UploadForm } from "@/components/resumes/upload-form";
+import { UsagePanel } from "@/components/usage/usage-panel";
 import type { ResumeRecord } from "@/domain/resume/types";
 import type { Metadata } from "next";
 
@@ -95,6 +96,8 @@ export default async function ResumesPage() {
           </ul>
         )}
       </section>
+
+      <UsagePanel />
     </div>
   );
 }

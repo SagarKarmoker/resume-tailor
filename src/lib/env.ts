@@ -30,15 +30,19 @@ const EnvSchema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   LLM_MAX_TOKENS_PER_RUN: z.coerce.number().int().positive().default(40_000),
   MONTHLY_BUDGET_USD: z.coerce.number().nonnegative().default(0),
+  /** Estimated USD per 1k tokens for usage accounting (0 = cost unknown, guard counts tokens only). */
+  LLM_INPUT_USD_PER_1K: z.coerce.number().nonnegative().default(0),
+  LLM_OUTPUT_USD_PER_1K: z.coerce.number().nonnegative().default(0),
 
   RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
   DAILY_RUN_CAP: z.coerce.number().int().positive().default(30),
+  DAILY_UPLOAD_CAP: z.coerce.number().int().positive().default(30),
   RATE_LIMIT_DRIVER: z.enum(["redis", "memory"]).default("redis"),
 
   MAILER_TRANSPORT: z.enum(["log", "smtp", "api"]).default("log"),
 
   FEATURE_CHAT_APPLY: z.enum(["true", "false"]).default("false"),
-  FEATURE_PDF_OUTPUT: z.enum(["true", "false"]).default("false"),
+  FEATURE_PDF_OUTPUT: z.enum(["true", "false"]).default("true"),
   FEATURE_TEX_COMPILE: z.enum(["true", "false"]).default("false"),
   FEATURE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("false"),
 });

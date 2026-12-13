@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { hasRenderer } from "@/adapters/render";
 import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repository";
 import { MongoVersionRepository } from "@/adapters/persistence/mongo/run-repository";
+import { ChatPanel } from "@/components/chat/chat-panel";
 import { TailorForm } from "@/components/resumes/tailor-form";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,6 +44,13 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
         </p>
       </div>
 
+      {resume.format === "pdf" ? (
+        <Alert variant="warning" title="PDF fidelity">
+          PDF output is rebuilt from the extracted text — spacing and page breaks may shift. Your
+          original file is always kept unchanged.
+        </Alert>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Tailor to a job</CardTitle>
@@ -56,7 +65,7 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
             {...(exportAvailable
               ? {}
               : {
-                  disabledReason: `Export is available for DOCX and LaTeX; ${resume.format.toUpperCase()} export is not available yet.`,
+                  disabledReason: `Export for ${resume.format.toUpperCase()} is not available yet.`,
                 })}
           />
         </CardContent>
@@ -83,6 +92,12 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
                         {version.format.toUpperCase()} · {Math.round(version.bytes / 1024)} KB ·{" "}
                         {dateFormat.format(version.createdAt)}
                       </p>
+                      {version.format === "pdf" && resume.format !== "pdf" ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          PDF output is rebuilt from the extracted text — spacing and page breaks
+                          may shift. Your original file is always kept unchanged.
+                        </p>
+                      ) : null}
                     </div>
                     <Badge variant="outline">{version.fidelity} fidelity</Badge>
                     <Button asChild variant="outline" size="sm">
@@ -98,6 +113,8 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
           </ul>
         )}
       </section>
+
+      <ChatPanel resumeId={resume.id} />
     </div>
   );
 }

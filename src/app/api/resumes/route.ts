@@ -1,9 +1,13 @@
 import { getBlobStore } from "@/adapters/blob";
 import { createParserFor } from "@/adapters/parse";
 import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repository";
+import { MongoUsageRepository } from "@/adapters/persistence/mongo/usage-repository";
 import { uploadResume } from "@/application/resume/upload-resume";
+import { UsageService } from "@/application/usage/usage-service";
 import { MAX_UPLOAD_BYTES } from "@/domain/resume/upload-rules";
 import { AppError } from "@/lib/errors";
+import { serverEnv } from "@/lib/env";
+import { requestLogger } from "@/lib/logger";
 import { handler, jsonOk } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 
@@ -15,6 +19,21 @@ import { requireUser } from "@/lib/session";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Usage accounting wiring (R-19): the daily upload cap is checked before storing anything. */
+function buildUsageService(requestId: string, userId: string): UsageService {
+  const env = serverEnv();
+  const log = requestLogger(requestId, userId);
+  return new UsageService({
+    usage: new MongoUsageRepository(),
+    dailyRunCap: env.DAILY_RUN_CAP,
+    dailyUploadCap: env.DAILY_UPLOAD_CAP,
+    monthlyBudgetUsd: env.MONTHLY_BUDGET_USD,
+    inputUsdPer1k: env.LLM_INPUT_USD_PER_1K,
+    outputUsdPer1k: env.LLM_OUTPUT_USD_PER_1K,
+    warn: (msg, fields) => log.warn(fields, msg),
+  });
+}
 
 export const GET = handler(async (_request, _context, requestId) => {
   const user = await requireUser();
@@ -52,6 +71,11 @@ export const POST = handler(async (request, _context, requestId) => {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+
+  // Daily upload quota (R-19) is checked after basic validation, before anything is stored.
+  const usageService = buildUsageService(requestId, user.id);
+  await usageService.assertUploadAllowed(user.id);
+
   const resume = await uploadResume(
     {
       repository: new MongoResumeRepository(),
@@ -65,6 +89,9 @@ export const POST = handler(async (request, _context, requestId) => {
       bytes,
     },
   );
+
+  // Count only uploads that actually landed; a failed parse/store above records nothing.
+  await usageService.recordUpload(user.id);
 
   return jsonOk({ resume }, { status: 201, requestId });
 });
