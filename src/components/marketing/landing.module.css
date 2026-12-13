@@ -1,15 +1,25 @@
-/* Landing page tokens — scoped so the app's shadcn palette stays untouched. */
+/*
+ * Landing page tokens — mapped onto the app palette (Tailwind v4 @theme emits
+ * --color-* variables on :root, including the dark-scheme overrides), so the
+ * page follows light/dark with the rest of the app. Only the specimen's
+ * semantic edit marks keep their own green/red tints.
+ */
 .page {
-  --paper: #f1f1eb;
-  --sheet: #f8f8f3;
-  --ink: #161a18;
-  --ink-soft: #575d59;
-  --rule: #ccd0c7;
-  --rule-strong: #b0b5aa;
+  --paper: var(--color-background, #f1f1eb);
+  --sheet: var(--color-card, #f8f8f3);
+  --ink: var(--color-foreground, #161a18);
+  --ink-soft: var(--color-muted-foreground, #575d59);
+  --rule: var(--color-border, #ccd0c7);
+  --rule-strong: color-mix(
+    in srgb,
+    var(--color-border, #ccd0c7),
+    var(--color-foreground, #161a18) 22%
+  );
   --mark-add: #256752;
   --mark-cut: #8a2f3b;
-  --accent: #1d4d7e;
-  --cta-ink: #f8f8f3;
+  --accent: var(--color-primary, #1d4d7e);
+  --cta-ink: var(--color-primary-foreground, #f8f8f3);
+  --ring: var(--color-ring, #1d4d7e);
   --measure: 62ch;
 
   min-height: 100dvh;
@@ -22,17 +32,14 @@
 
 @media (prefers-color-scheme: dark) {
   .page {
-    --paper: #131614;
-    --sheet: #1a1e1b;
-    --ink: #ecefe8;
-    --ink-soft: #9aa39b;
-    --rule: #2c332e;
-    --rule-strong: #3c443e;
     --mark-add: #6fbf9b;
     --mark-cut: #d38591;
-    --accent: #85b0ea;
-    --cta-ink: #10140f;
   }
+}
+
+.page a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .shell {

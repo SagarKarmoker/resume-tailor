@@ -319,121 +319,125 @@ export function TailorForm({
   const coveragePctClamped = Math.min(100, Math.max(0, coveragePct));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(new FormData(event.currentTarget));
         }}
       >
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jobTitle">Role title (optional)</Label>
-          <Input
-            id="jobTitle"
-            name="jobTitle"
-            placeholder="Senior Backend Engineer"
-            disabled={busy}
-            value={jobTitle}
-            onChange={(event) => setJobTitle(event.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jobCompany">Company (optional)</Label>
-          <Input
-            id="jobCompany"
-            name="company"
-            placeholder="Acme Inc."
-            disabled={busy}
-            value={company}
-            onChange={(event) => setCompany(event.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="savedJobDescription">Saved job description</Label>
-          <select
-            id="savedJobDescription"
-            value={selectedJdId}
-            disabled={busy || jdLoadFailed}
-            title={
-              jdLoadFailed
-                ? "Saved job descriptions could not be loaded. You can still paste a job description below."
-                : undefined
-            }
-            onChange={(event) => selectSavedJobDescription(event.target.value)}
-            className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value="">Paste below or choose a saved one…</option>
-            {savedJds.map((record) => (
-              <option key={record.id} value={record.id}>
-                {jobDescriptionLabel(record)}
-              </option>
-            ))}
-          </select>
-          {jdLoadFailed ? (
-            <p className="text-xs text-muted-foreground">
-              Saved job descriptions are unavailable right now.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="jobDescription">Job description</Label>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy || savingJd || jdText.trim().length === 0}
-              onClick={() => void saveJobDescription()}
-            >
-              {savingJd ? <Loader2 aria-hidden className="animate-spin" /> : null}
-              {savingJd ? "Saving…" : "Save to library"}
-            </Button>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="jobTitle">Role title (optional)</Label>
+            <Input
+              id="jobTitle"
+              name="jobTitle"
+              placeholder="Senior Backend Engineer"
+              disabled={busy}
+              value={jobTitle}
+              onChange={(event) => setJobTitle(event.target.value)}
+            />
           </div>
-          <textarea
-            id="jobDescription"
-            name="jobDescription"
-            required
-            minLength={40}
-            rows={10}
-            value={jdText}
-            onChange={(event) => setJdText(event.target.value)}
-            disabled={busy || disabledReason !== undefined}
-            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            placeholder="Paste the posting you are targeting…"
-          />
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="jobCompany">Company (optional)</Label>
+            <Input
+              id="jobCompany"
+              name="company"
+              placeholder="Acme Inc."
+              disabled={busy}
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+            />
+          </div>
         </div>
 
-        {saveJdError !== undefined ? (
-          <Alert variant="destructive" title="Job description not saved">
-            {saveJdError}
-          </Alert>
-        ) : null}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="savedJobDescription">Saved job description</Label>
+            <select
+              id="savedJobDescription"
+              value={selectedJdId}
+              disabled={busy || jdLoadFailed}
+              title={
+                jdLoadFailed
+                  ? "Saved job descriptions could not be loaded. You can still paste a job description below."
+                  : undefined
+              }
+              onChange={(event) => selectSavedJobDescription(event.target.value)}
+              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">Paste below or choose a saved one…</option>
+              {savedJds.map((record) => (
+                <option key={record.id} value={record.id}>
+                  {jobDescriptionLabel(record)}
+                </option>
+              ))}
+            </select>
+            {jdLoadFailed ? (
+              <p className="text-xs text-muted-foreground">
+                Saved job descriptions are unavailable right now.
+              </p>
+            ) : null}
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jobDescriptionFile">Upload job description file</Label>
-          <Input
-            id="jobDescriptionFile"
-            name="jobDescriptionFile"
-            type="file"
-            accept=".docx,.pdf,.tex,.txt,.md"
-            disabled={busy || uploadingJd}
-            aria-describedby="job-description-file-hint"
-            onChange={(event) => void uploadJobDescriptionFile(event.currentTarget)}
-          />
-          <p id="job-description-file-hint" className="text-xs text-muted-foreground">
-            {uploadingJd
-              ? "Uploading and reading the file…"
-              : "DOCX, PDF, .tex, .txt or Markdown. We'll read the text into the box above."}
-          </p>
-          {uploadJdError !== undefined ? (
-            <p role="alert" className="text-xs text-destructive">
-              {uploadJdError}
-            </p>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="jobDescription">Job description</Label>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={busy || savingJd || jdText.trim().length === 0}
+                onClick={() => void saveJobDescription()}
+              >
+                {savingJd ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                {savingJd ? "Saving…" : "Save to library"}
+              </Button>
+            </div>
+            <textarea
+              id="jobDescription"
+              name="jobDescription"
+              required
+              minLength={40}
+              rows={10}
+              value={jdText}
+              onChange={(event) => setJdText(event.target.value)}
+              disabled={busy || disabledReason !== undefined}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              placeholder="Paste the posting you are targeting…"
+            />
+          </div>
+
+          {saveJdError !== undefined ? (
+            <Alert variant="destructive" title="Job description not saved">
+              {saveJdError}
+            </Alert>
           ) : null}
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="jobDescriptionFile">Upload job description file</Label>
+            <Input
+              id="jobDescriptionFile"
+              name="jobDescriptionFile"
+              type="file"
+              accept=".docx,.pdf,.tex,.txt,.md"
+              disabled={busy || uploadingJd}
+              aria-describedby="job-description-file-hint"
+              onChange={(event) => void uploadJobDescriptionFile(event.currentTarget)}
+            />
+            <p id="job-description-file-hint" className="text-xs text-muted-foreground">
+              {uploadingJd
+                ? "Uploading and reading the file…"
+                : "DOCX, PDF, .tex, .txt or Markdown. We'll read the text into the box above."}
+            </p>
+            {uploadJdError !== undefined ? (
+              <p role="alert" className="text-xs text-destructive">
+                {uploadJdError}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -481,7 +485,11 @@ export function TailorForm({
         ) : null}
 
         <div>
-          <Button type="submit" disabled={busy || disabledReason !== undefined}>
+          <Button
+            type="submit"
+            disabled={busy || disabledReason !== undefined}
+            className="w-full sm:w-auto"
+          >
             {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Wand2 aria-hidden />}
             {busy ? "Tailoring…" : "Tailor this resume"}
           </Button>
@@ -489,7 +497,7 @@ export function TailorForm({
       </form>
 
       {result !== undefined ? (
-        <Card>
+        <Card className="shadow-card">
           <CardHeader>
             <CardTitle className="text-base">Accepted changes</CardTitle>
             <CardDescription>
@@ -499,11 +507,11 @@ export function TailorForm({
               {result.run.tokensIn + result.run.tokensOut} tokens
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="flex flex-col gap-5">
             {analysis !== undefined ? (
               <section
                 aria-label="Requirement coverage"
-                className="flex flex-col gap-2 rounded-md border border-border px-3 py-2"
+                className="flex flex-col gap-3 border-t border-border pt-4"
               >
                 <p className="text-sm font-medium">
                   Requirement coverage {coveredCount}/{totalCount} ({coveragePct}%)
@@ -543,11 +551,15 @@ export function TailorForm({
                 )}
               </section>
             ) : null}
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {result.changes.map((change) => (
-                <li key={change.blockId} className="rounded-md border border-border px-3 py-2">
-                  <p className="text-sm">{change.text}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{change.rationale}</p>
+                <li
+                  key={change.blockId}
+                  className="rounded-lg border border-border bg-muted/30 px-4 py-3"
+                >
+                  <p className="font-mono text-xs text-muted-foreground">{change.blockId}</p>
+                  <p className="mt-1 text-sm">{change.text}</p>
+                  <p className="mt-1 text-sm text-muted-foreground italic">{change.rationale}</p>
                 </li>
               ))}
             </ul>

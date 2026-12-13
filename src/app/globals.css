@@ -1,60 +1,69 @@
 @import "tailwindcss";
 
 /*
- * Design tokens follow the shadcn/ui neutral convention (CSS variables in oklch) so
- * generated components and any component added later by the shadcn CLI share one theme.
+ * "Editor's desk" tokens: cool paper background, ink foreground, one deep
+ * ink-blue accent. The document is the hero; chrome stays quiet.
+ * Values follow the shadcn/ui oklch convention so generated components and
+ * any component added later by the shadcn CLI share one theme.
  */
 @theme {
-  --color-background: oklch(0.99 0 0);
-  --color-foreground: oklch(0.21 0.01 265);
+  --color-background: oklch(0.975 0.004 260);
+  --color-foreground: oklch(0.21 0.02 260);
   --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.21 0.01 265);
-  --color-muted: oklch(0.965 0.004 265);
-  --color-muted-foreground: oklch(0.52 0.012 265);
-  --color-border: oklch(0.9 0.005 265);
-  --color-input: oklch(0.9 0.005 265);
-  --color-ring: oklch(0.62 0.14 255);
-  --color-primary: oklch(0.52 0.15 255);
-  --color-primary-foreground: oklch(0.99 0 0);
-  --color-secondary: oklch(0.96 0.006 265);
-  --color-secondary-foreground: oklch(0.25 0.01 265);
-  --color-accent: oklch(0.94 0.02 255);
-  --color-accent-foreground: oklch(0.28 0.03 258);
-  --color-destructive: oklch(0.57 0.19 25);
-  --color-destructive-foreground: oklch(0.99 0 0);
-  --color-success: oklch(0.6 0.14 150);
-  --color-warning: oklch(0.75 0.15 75);
+  --color-card-foreground: oklch(0.21 0.02 260);
+  --color-muted: oklch(0.96 0.008 260);
+  --color-muted-foreground: oklch(0.52 0.015 260);
+  --color-border: oklch(0.9 0.006 260);
+  --color-input: oklch(0.9 0.006 260);
+  --color-ring: oklch(0.58 0.15 262);
+  --color-primary: oklch(0.5 0.16 262);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-secondary: oklch(0.96 0.01 260);
+  --color-secondary-foreground: oklch(0.28 0.02 260);
+  --color-accent: oklch(0.96 0.02 262);
+  --color-accent-foreground: oklch(0.3 0.04 262);
+  --color-destructive: oklch(0.52 0.19 25);
+  --color-destructive-foreground: oklch(1 0 0);
+  --color-success: oklch(0.48 0.14 150);
+  --color-warning: oklch(0.53 0.14 75);
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
 
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.14);
+
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     "Noto Sans", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --font-mono:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: oklch(0.18 0.01 265);
-    --color-foreground: oklch(0.96 0.003 265);
-    --color-card: oklch(0.22 0.012 265);
-    --color-card-foreground: oklch(0.96 0.003 265);
-    --color-muted: oklch(0.26 0.012 265);
-    --color-muted-foreground: oklch(0.72 0.012 265);
-    --color-border: oklch(0.32 0.012 265);
-    --color-input: oklch(0.32 0.012 265);
-    --color-primary: oklch(0.72 0.13 255);
-    --color-primary-foreground: oklch(0.18 0.02 265);
-    --color-secondary: oklch(0.27 0.012 265);
-    --color-secondary-foreground: oklch(0.95 0.004 265);
-    --color-accent: oklch(0.3 0.03 258);
-    --color-accent-foreground: oklch(0.95 0.01 255);
-    --color-destructive: oklch(0.62 0.18 25);
-    --color-destructive-foreground: oklch(0.15 0.02 25);
+    --color-background: oklch(0.17 0.012 260);
+    --color-foreground: oklch(0.94 0.008 260);
+    --color-card: oklch(0.21 0.014 260);
+    --color-card-foreground: oklch(0.94 0.008 260);
+    --color-muted: oklch(0.25 0.012 260);
+    --color-muted-foreground: oklch(0.72 0.015 260);
+    --color-border: oklch(0.32 0.01 260);
+    --color-input: oklch(0.32 0.01 260);
+    --color-ring: oklch(0.7 0.13 262);
+    --color-primary: oklch(0.7 0.13 262);
+    --color-primary-foreground: oklch(0.18 0.02 262);
+    --color-secondary: oklch(0.26 0.012 260);
+    --color-secondary-foreground: oklch(0.94 0.008 260);
+    --color-accent: oklch(0.28 0.02 262);
+    --color-accent-foreground: oklch(0.94 0.01 262);
+    --color-destructive: oklch(0.65 0.18 25);
+    --color-destructive-foreground: oklch(0.18 0.02 262);
+    --color-success: oklch(0.72 0.14 150);
+    --color-warning: oklch(0.78 0.14 75);
   }
 }
 
@@ -65,6 +74,12 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -83,5 +98,33 @@
 
   ::selection {
     background-color: var(--color-accent);
+  }
+
+  ::placeholder {
+    color: var(--color-muted-foreground);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-border);
+    border-radius: 9999px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

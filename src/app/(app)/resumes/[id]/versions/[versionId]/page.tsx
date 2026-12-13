@@ -22,6 +22,16 @@ export const dynamic = "force-dynamic";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
+const formatLabels: Record<string, string> = {
+  docx: "DOCX",
+  pdf: "PDF",
+  latex: "LaTeX",
+};
+
+function formatLabel(format: string): string {
+  return formatLabels[format] ?? format.toUpperCase();
+}
+
 /**
  * Original vs generated, block by block (R-58, R-60).
  *
@@ -57,7 +67,7 @@ export default async function VersionComparisonPage({
 
   if ("corrupt" in comparison) {
     return (
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <BackLink resumeId={id} label="← Back to resume" />
         <Alert variant="destructive" title="This version cannot be compared">
           {comparison.corrupt} The file is not offered for download either; re-run the tailoring to
@@ -80,12 +90,14 @@ export default async function VersionComparisonPage({
         ).catch(() => undefined);
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">
       <div className="flex flex-col gap-1">
         <BackLink resumeId={id} label={`← ${resume.label}`} />
-        <h1 className="text-2xl font-semibold tracking-tight">{version.label}</h1>
+        <h1 className="font-serif text-2xl tracking-tight break-words sm:text-3xl">
+          {version.label}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {version.format.toUpperCase()} · {version.fidelity} fidelity ·{" "}
+          {formatLabel(version.format)} · {version.fidelity} fidelity ·{" "}
           {Math.round(version.bytes / 1024)} KB · generated {dateFormat.format(version.createdAt)}
         </p>
       </div>
@@ -94,7 +106,7 @@ export default async function VersionComparisonPage({
         <Badge variant={fidelity.valid ? "success" : "destructive"}>
           {fidelity.valid ? "Round trip passed" : "Round trip failed"}
         </Badge>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild>
           <a href={`/api/versions/${version.id}`}>
             <Download aria-hidden />
             Download
@@ -124,17 +136,19 @@ export default async function VersionComparisonPage({
       </Alert>
 
       {version.format === "pdf" ? (
-        <iframe
-          title="Version preview"
-          src={`/api/versions/${version.id}?inline=1`}
-          className="h-[70vh] w-full rounded border"
-          sandbox="allow-same-origin"
-        />
+        <div className="rounded-xl border border-border bg-card p-2 shadow-card">
+          <iframe
+            title="Version preview"
+            src={`/api/versions/${version.id}?inline=1`}
+            className="h-[70vh] w-full rounded-lg border-0 bg-card"
+            sandbox="allow-same-origin"
+          />
+        </div>
       ) : (
-        <section className="flex flex-col gap-2 rounded border border-border p-4">
-          <h2 className="text-sm font-semibold tracking-tight">Text preview</h2>
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-6">
+          <h2 className="text-base font-semibold">Text preview</h2>
           {textPreviewBlocks !== undefined && textPreviewBlocks.length > 0 ? (
-            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap text-sm">
+            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-xs leading-relaxed break-words">
               {textPreviewBlocks
                 .map((block) => block.text)
                 .filter((text) => text.length > 0)

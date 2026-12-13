@@ -219,7 +219,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
   }
 
   return (
-    <Card className={className}>
+    <Card className={cn("shadow-card", className)}>
       <CardHeader>
         <CardTitle className="text-base">Discuss this resume</CardTitle>
         <CardDescription>
@@ -240,7 +240,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
           role="log"
           aria-live="polite"
           aria-label="Chat history"
-          className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-md border border-border p-3"
+          className="flex max-h-[480px] min-h-40 flex-col gap-3 overflow-y-auto pr-1"
         >
           {loadingHistory ? (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -248,73 +248,68 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
               Loading conversation…
             </p>
           ) : messages.length === 0 && !pending ? (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+            <p className="px-2 py-10 text-center text-sm text-muted-foreground">
               No messages yet. Ask about fit, gaps, or wording in this resume.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {messages.map((message) => {
                 const isUser = message.role === "user";
                 const time = formatTime(message.createdAt);
                 return (
                   <li
                     key={message.id}
-                    className={cn("flex", isUser ? "justify-end" : "justify-start")}
+                    className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}
                   >
                     <div
                       className={cn(
-                        "max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm",
+                        "max-w-[85%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm",
                         isUser
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border bg-muted text-foreground",
+                          ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
+                          : "rounded-2xl rounded-bl-md border border-border bg-muted text-foreground",
                       )}
                     >
                       <span className="sr-only">{isUser ? "You" : "Assistant"}: </span>
                       <p>{message.content}</p>
-                      {time !== undefined ? (
-                        <p
-                          className={cn(
-                            "mt-1 text-xs",
-                            isUser ? "text-primary-foreground/70" : "text-muted-foreground",
-                          )}
-                        >
-                          <time dateTime={message.createdAt}>{time}</time>
-                        </p>
-                      ) : null}
-                      {!isUser && canApply ? (
-                        appliedMessageIds.has(message.id) ? (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            New version created —{" "}
-                            <a href="#versions-heading" className="underline underline-offset-2">
-                              refresh to see it in Versions
-                            </a>
-                            .
-                          </p>
-                        ) : (
-                          <div className="mt-2 flex flex-col gap-2">
-                            <div>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                disabled={applyingMessageId !== undefined}
-                                onClick={() => void applyMessage(message)}
-                              >
-                                {applyingMessageId === message.id ? (
-                                  <Loader2 aria-hidden className="animate-spin" />
-                                ) : null}
-                                {applyingMessageId === message.id
-                                  ? "Applying…"
-                                  : "Apply as new version"}
-                              </Button>
-                            </div>
-                            {applyErrors[message.id] !== undefined ? (
-                              <Alert variant="destructive">{applyErrors[message.id]}</Alert>
-                            ) : null}
-                          </div>
-                        )
-                      ) : null}
                     </div>
+                    {time !== undefined ? (
+                      <p className="px-1 text-[11px] text-muted-foreground">
+                        <time dateTime={message.createdAt}>{time}</time>
+                      </p>
+                    ) : null}
+                    {!isUser && canApply ? (
+                      appliedMessageIds.has(message.id) ? (
+                        <p className="px-1 text-xs text-muted-foreground">
+                          New version created —{" "}
+                          <a href="#versions-heading" className="underline underline-offset-2">
+                            refresh to see it in Versions
+                          </a>
+                          .
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={applyingMessageId !== undefined}
+                              onClick={() => void applyMessage(message)}
+                            >
+                              {applyingMessageId === message.id ? (
+                                <Loader2 aria-hidden className="animate-spin" />
+                              ) : null}
+                              {applyingMessageId === message.id
+                                ? "Applying…"
+                                : "Apply as new version"}
+                            </Button>
+                          </div>
+                          {applyErrors[message.id] !== undefined ? (
+                            <Alert variant="destructive">{applyErrors[message.id]}</Alert>
+                          ) : null}
+                        </div>
+                      )
+                    ) : null}
                   </li>
                 );
               })}
@@ -322,9 +317,19 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                 <li className="flex justify-start">
                   <p
                     role="status"
-                    className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground"
+                    className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-muted px-3.5 py-2.5 text-sm text-foreground"
                   >
-                    <Loader2 aria-hidden className="animate-spin" />
+                    <span className="flex items-center gap-1" aria-hidden>
+                      <span className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse" />
+                      <span
+                        className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
+                        style={{ animationDelay: "150ms" }}
+                      />
+                      <span
+                        className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
+                        style={{ animationDelay: "300ms" }}
+                      />
+                    </span>
                     Thinking…
                   </p>
                 </li>
@@ -341,7 +346,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
         ) : null}
 
         <form
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-2 border-t border-border pt-3"
           onSubmit={(event) => {
             event.preventDefault();
             void sendMessage(draft);
@@ -360,7 +365,7 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                 value={draft}
                 disabled={pending}
                 placeholder="Ask about this resume…"
-                className="w-full resize-none rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
@@ -370,7 +375,11 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
                 }}
               />
             </div>
-            <Button type="submit" disabled={pending || draft.trim().length === 0}>
+            <Button
+              type="submit"
+              className="shrink-0"
+              disabled={pending || draft.trim().length === 0}
+            >
               {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
               {pending ? "Sending…" : "Send"}
             </Button>

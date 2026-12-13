@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, MonitorSmartphone, Smartphone } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +36,12 @@ function formatDateTime(value: Date | string | null | undefined): string {
   if (value === undefined || value === null || value === "") return "—";
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : dateTimeFormat.format(date);
+}
+
+const MOBILE_USER_AGENT = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
+
+function isMobileUserAgent(userAgent: string | null | undefined): boolean {
+  return userAgent !== undefined && userAgent !== null && MOBILE_USER_AGENT.test(userAgent);
 }
 
 export function SessionsPanel() {
@@ -88,7 +94,7 @@ export function SessionsPanel() {
   }
 
   return (
-    <Card>
+    <Card className="shadow-card">
       <CardHeader>
         <CardTitle className="text-base">Active sessions</CardTitle>
         <CardDescription>
@@ -108,7 +114,13 @@ export function SessionsPanel() {
             Loading sessions…
           </p>
         ) : sessions === null || sessions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No active sessions found.</p>
+          <div className="flex flex-col gap-1 py-2">
+            <p className="text-sm font-medium">No active sessions found.</p>
+            <p className="text-sm text-muted-foreground">
+              Sign in from a phone or another browser and that device will appear here, where you
+              can sign it out.
+            </p>
+          </div>
         ) : (
           <ul className="flex flex-col gap-2">
             {sessions.map((session, index) => {
@@ -117,41 +129,47 @@ export function SessionsPanel() {
                 (currentId !== undefined && session.id === currentId);
               const token = session.token;
               const busy = token !== undefined && revokingToken === token;
+              const DeviceIcon = isMobileUserAgent(session.userAgent)
+                ? Smartphone
+                : MonitorSmartphone;
 
               return (
-                <li key={session.id ?? token ?? index}>
-                  <Card>
-                    <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                      <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 text-sm font-medium">
-                          {session.userAgent ? (
-                            <span className="truncate">{session.userAgent}</span>
-                          ) : (
-                            <span>Unknown device</span>
-                          )}
-                          {isCurrent ? <Badge variant="success">this device</Badge> : null}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {session.ipAddress ? `${session.ipAddress} · ` : ""}
-                          Signed in {formatDateTime(session.createdAt)}
-                          {session.expiresAt
-                            ? ` · expires ${formatDateTime(session.expiresAt)}`
-                            : ""}
-                        </p>
-                      </div>
-                      {isCurrent || token === undefined ? null : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={busy || revokingToken !== undefined}
-                          aria-label={`Revoke session from ${session.ipAddress ?? session.userAgent ?? "unknown device"}`}
-                          onClick={() => void revoke(token)}
-                        >
-                          {busy ? "Signing out…" : "Sign out"}
-                        </Button>
+                <li
+                  key={session.id ?? token ?? index}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border px-4 py-3"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+                  >
+                    <DeviceIcon className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      {session.userAgent ? (
+                        <span className="min-w-0 truncate">{session.userAgent}</span>
+                      ) : (
+                        <span>Unknown device</span>
                       )}
-                    </CardContent>
-                  </Card>
+                      {isCurrent ? <Badge variant="success">this device</Badge> : null}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {session.ipAddress ? `${session.ipAddress} · ` : ""}
+                      Signed in {formatDateTime(session.createdAt)}
+                      {session.expiresAt ? ` · expires ${formatDateTime(session.expiresAt)}` : ""}
+                    </p>
+                  </div>
+                  {isCurrent || token === undefined ? null : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || revokingToken !== undefined}
+                      aria-label={`Revoke session from ${session.ipAddress ?? session.userAgent ?? "unknown device"}`}
+                      onClick={() => void revoke(token)}
+                    >
+                      {busy ? "Signing out…" : "Sign out"}
+                    </Button>
+                  )}
                 </li>
               );
             })}

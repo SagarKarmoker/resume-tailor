@@ -57,30 +57,46 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit(new FormData(event.currentTarget));
       }}
     >
       {isSignUp ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="name">Name</Label>
-          <Input id="name" name="name" autoComplete="name" required disabled={busy} />
+          <Input
+            id="name"
+            name="name"
+            className="h-10"
+            autoComplete="name"
+            required
+            disabled={busy}
+          />
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required disabled={busy} />
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          className="h-10"
+          autoComplete="email"
+          required
+          disabled={busy}
+        />
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
           name="password"
           type="password"
+          className="h-10"
           autoComplete={isSignUp ? "new-password" : "current-password"}
           minLength={isSignUp ? 12 : undefined}
           required
@@ -100,15 +116,15 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         </Alert>
       ) : null}
 
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" className="h-10 w-full" disabled={busy}>
         {busy ? <Loader2 aria-hidden className="animate-spin" /> : null}
         {isSignUp ? "Create account" : "Sign in"}
       </Button>
 
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         {isSignUp ? "Already have an account? " : "New here? "}
         <Link
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
           href={isSignUp ? "/sign-in" : "/sign-up"}
         >
           {isSignUp ? "Sign in" : "Create an account"}

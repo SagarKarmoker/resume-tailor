@@ -18,7 +18,9 @@ import { Label } from "@/components/ui/label";
 export function UploadForm() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   async function submit(formData: FormData) {
@@ -57,8 +59,46 @@ export function UploadForm() {
         void submit(new FormData(event.currentTarget));
       }}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="resume-file">Resume file</Label>
+      <div
+        className={`flex flex-col gap-3 rounded-xl border border-dashed px-4 py-4 transition-colors sm:px-5 ${
+          dragOver ? "border-primary bg-accent/50" : "border-border bg-muted/30"
+        }`}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          dragDepthRef.current += 1;
+          setDragOver(true);
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+        }}
+        onDragLeave={() => {
+          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+          if (dragDepthRef.current === 0) setDragOver(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          dragDepthRef.current = 0;
+          setDragOver(false);
+          const input = inputRef.current;
+          if (busy || input === null) return;
+          const files = event.dataTransfer.files;
+          if (files.length > 0) {
+            input.files = files;
+            setError(undefined);
+          }
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm">
+            <FileUp aria-hidden className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="resume-file">Resume file</Label>
+            <p id="resume-file-hint" className="text-xs text-muted-foreground">
+              DOCX, PDF or LaTeX · up to 10 MB. The original is stored unchanged.
+            </p>
+          </div>
+        </div>
         <Input
           ref={inputRef}
           id="resume-file"
@@ -67,10 +107,8 @@ export function UploadForm() {
           accept=".docx,.pdf,.tex,.latex"
           disabled={busy}
           aria-describedby="resume-file-hint"
+          className="bg-card"
         />
-        <p id="resume-file-hint" className="text-xs text-muted-foreground">
-          DOCX, PDF or LaTeX · up to 10 MB. The original is stored unchanged.
-        </p>
       </div>
 
       {error !== undefined ? (
@@ -80,8 +118,7 @@ export function UploadForm() {
       ) : null}
 
       <div>
-        <Button type="submit" disabled={busy}>
-          <FileUp aria-hidden />
+        <Button type="submit" disabled={busy} className="w-full sm:w-auto">
           {busy ? "Uploading…" : "Upload resume"}
         </Button>
       </div>

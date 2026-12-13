@@ -72,10 +72,13 @@ function ProgressBar({
       className="h-2 w-full overflow-hidden rounded-full bg-muted"
     >
       <div
-        className={cn("h-full rounded-full bg-primary transition-[width]", {
-          "bg-warning": tone === "warning",
-          "bg-destructive": tone === "destructive",
-        })}
+        className={cn(
+          "h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none",
+          {
+            "bg-warning": tone === "warning",
+            "bg-destructive": tone === "destructive",
+          },
+        )}
         style={{ width: `${percent}%` }}
       />
     </div>
@@ -98,8 +101,8 @@ function StatRow({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-4 text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-medium tabular-nums">{value}</span>
+        <dt className="text-muted-foreground">{label}</dt>
+        <dd className="font-medium tabular-nums">{value}</dd>
       </div>
       {used !== undefined && cap !== undefined && cap > 0 ? (
         <ProgressBar used={used} cap={cap} tone={tone} label={label} />
@@ -146,15 +149,35 @@ export function UsagePanel({ className }: { className?: string }) {
 
   if (loading) {
     return (
-      <Card className={className} aria-busy="true">
+      <Card className={cn("shadow-card", className)} aria-busy="true">
         <CardHeader>
           <CardTitle className="text-base">Today&apos;s usage</CardTitle>
           <CardDescription>Loading usage…</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+        <CardContent className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3" aria-hidden>
+            <div className="flex items-center justify-between gap-4">
+              <div className="h-4 w-24 rounded bg-muted motion-safe:animate-pulse" />
+              <div className="h-4 w-16 rounded bg-muted motion-safe:animate-pulse" />
+            </div>
+            <div className="h-2 w-full rounded-full bg-muted" />
+            <div className="flex items-center justify-between gap-4">
+              <div className="h-4 w-20 rounded bg-muted motion-safe:animate-pulse" />
+              <div className="h-4 w-10 rounded bg-muted motion-safe:animate-pulse" />
+            </div>
+            <div className="h-2 w-full rounded-full bg-muted" />
+            <div className="flex items-center justify-between gap-4">
+              <div className="h-4 w-28 rounded bg-muted motion-safe:animate-pulse" />
+              <div className="h-4 w-20 rounded bg-muted motion-safe:animate-pulse" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-border pt-4" aria-hidden>
+            <div className="h-4 w-24 rounded bg-muted motion-safe:animate-pulse" />
+            <div className="flex items-center justify-between gap-4">
+              <div className="h-4 w-32 rounded bg-muted motion-safe:animate-pulse" />
+              <div className="h-4 w-24 rounded bg-muted motion-safe:animate-pulse" />
+            </div>
+          </div>
         </CardContent>
       </Card>
     );
@@ -190,13 +213,13 @@ export function UsagePanel({ className }: { className?: string }) {
     budgetState === "paused" ? "destructive" : budgetState === "warning" ? "warning" : "default";
 
   return (
-    <Card className={className}>
+    <Card className={cn("shadow-card", className)}>
       <CardHeader>
         <CardTitle className="text-base">Today&apos;s usage</CardTitle>
         {day ? <CardDescription>{day}</CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3">
+        <dl className="flex flex-col gap-3">
           <StatRow
             label="Tailoring runs"
             value={
@@ -223,35 +246,37 @@ export function UsagePanel({ className }: { className?: string }) {
             value={`${formatCount(tokensToday)} (${formatCount(data?.tokensIn ?? 0)} in + ${formatCount(data?.tokensOut ?? 0)} out)`}
           />
           <StatRow label="Est. cost today" value={`$${costToday.toFixed(4)}`} />
-        </div>
+        </dl>
 
         <div className="flex flex-col gap-3 border-t border-border pt-4">
           <h3 className="text-sm font-medium">This month</h3>
-          <StatRow label="Tokens this month" value={formatCount(monthlyTokens)} />
+          <dl className="flex flex-col gap-3">
+            <StatRow label="Tokens this month" value={formatCount(monthlyTokens)} />
 
-          {showBudget ? (
-            <div className="flex flex-col gap-2">
-              <StatRow
-                label="Monthly budget"
-                value={`$${monthlyCost.toFixed(2)} / $${budgetUsd.toFixed(2)}`}
-                used={monthlyCost}
-                cap={budgetUsd}
-                tone={budgetTone}
-              />
-              {budgetState === "warning" ? (
-                <p className="text-sm text-amber-700 dark:text-amber-400">
-                  80% of monthly budget used
-                </p>
-              ) : null}
-              {budgetState === "paused" ? (
-                <Alert variant="destructive">
-                  Monthly budget reached — AI features are paused until next month.
-                </Alert>
-              ) : null}
-            </div>
-          ) : monthlyCost > 0 ? (
-            <StatRow label="Est. cost this month" value={`$${monthlyCost.toFixed(4)}`} />
-          ) : null}
+            {showBudget ? (
+              <>
+                <StatRow
+                  label="Monthly budget"
+                  value={`$${monthlyCost.toFixed(2)} / $${budgetUsd.toFixed(2)}`}
+                  used={monthlyCost}
+                  cap={budgetUsd}
+                  tone={budgetTone}
+                />
+                {budgetState === "warning" ? (
+                  <p className="text-sm text-amber-700 dark:text-amber-400">
+                    80% of monthly budget used
+                  </p>
+                ) : null}
+                {budgetState === "paused" ? (
+                  <Alert variant="destructive">
+                    Monthly budget reached — AI features are paused until next month.
+                  </Alert>
+                ) : null}
+              </>
+            ) : monthlyCost > 0 ? (
+              <StatRow label="Est. cost this month" value={`$${monthlyCost.toFixed(4)}`} />
+            ) : null}
+          </dl>
         </div>
       </CardContent>
     </Card>

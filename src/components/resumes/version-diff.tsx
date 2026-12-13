@@ -5,9 +5,8 @@ import { Badge } from "@/components/ui/badge";
  * Side-by-side review (R-58, R-60).
  *
  * Server-rendered on purpose: the comparison is derived state, so it is built once per request and
- * needs no client JS. Each section is a two-column table with a caption and column headers, which
- * keeps the pairing "original block ↔ tailored block" readable for sighted users and explicit for
- * screen readers. Unchanged text stays visible but dimmed; edits are marked word by word.
+ * needs no client JS. Each block pairs the original text with the tailored text; unchanged text
+ * stays visible but dimmed, and edits are marked word by word.
  */
 function Segments({ segments, side }: { segments: DiffSegment[]; side: "before" | "after" }) {
   return (
@@ -18,8 +17,8 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "before" 
             key={index}
             className={
               side === "before"
-                ? "rounded-sm bg-destructive/10 text-muted-foreground line-through decoration-destructive/60"
-                : "rounded-sm bg-success/15 text-foreground"
+                ? "rounded-sm bg-red-500/15 line-through decoration-red-500/70"
+                : "rounded-sm bg-green-500/15 no-underline"
             }
           >
             {segment.text}
@@ -29,28 +28,6 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "before" 
         ),
       )}
     </>
-  );
-}
-
-function Cell({ block, side }: { block: BlockDiff; side: "before" | "after" }) {
-  const segments = side === "before" ? block.before : block.after;
-
-  return (
-    <td className="w-1/2 align-top px-3 py-2">
-      {segments.length === 0 ? (
-        <span className="text-muted-foreground/70">—</span>
-      ) : (
-        <p
-          className={
-            block.status === "unchanged"
-              ? "whitespace-pre-wrap text-muted-foreground"
-              : "whitespace-pre-wrap"
-          }
-        >
-          <Segments segments={segments} side={side} />
-        </p>
-      )}
-    </td>
   );
 }
 
@@ -79,14 +56,14 @@ export function VersionDiff({ diff }: { diff: DocumentDiff }) {
           <Badge variant="destructive">{stats.removedBlocks} missing</Badge>
         ) : null}
         <span className="flex items-center gap-2 text-muted-foreground">
-          <span className="rounded-sm bg-success/15 px-1">added</span>
-          <span className="rounded-sm bg-destructive/10 px-1 line-through">removed</span>
+          <span className="rounded-sm bg-green-500/15 px-1">added</span>
+          <span className="rounded-sm bg-red-500/15 px-1 line-through">removed</span>
         </span>
       </div>
 
       {diff.sections.map((section) => (
-        <section key={section.id} className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">
+        <section key={section.id} className="flex min-w-0 flex-col gap-3">
+          <h2 className="text-base font-semibold">
             {section.title}
             {section.titleBefore !== section.titleAfter && section.titleBefore.length > 0 ? (
               <span className="ml-2 text-xs font-normal text-muted-foreground">
@@ -95,46 +72,46 @@ export function VersionDiff({ diff }: { diff: DocumentDiff }) {
             ) : null}
           </h2>
 
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full table-fixed border-collapse text-sm">
-              <caption className="sr-only">
-                {section.title}: original and tailored text, block by block
-              </caption>
-              <thead>
-                <tr className="bg-muted/60">
-                  <th
-                    scope="col"
-                    className="w-1/2 border-b border-border px-3 py-2 text-left text-xs font-medium text-muted-foreground"
-                  >
-                    Original
-                  </th>
-                  <th
-                    scope="col"
-                    className="w-1/2 border-b border-border border-l px-3 py-2 text-left text-xs font-medium text-muted-foreground"
-                  >
-                    Tailored
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {section.blocks.map((block, index) => (
-                  <tr
-                    key={`${block.id}-${index}`}
-                    className={index > 0 ? "border-t border-border/60" : undefined}
-                  >
-                    <Cell block={block} side="before" />
-                    <td
-                      className="w-1/2 border-l border-border/60 align-top px-3 py-2"
-                      aria-label={block.status === "unchanged" ? undefined : statusLabel(block)}
-                    >
+          <div className="flex flex-col gap-4">
+            {section.blocks.map((block, index) => {
+              const isChanged = block.status !== "unchanged";
+              return (
+                <article
+                  key={`${block.id}-${index}`}
+                  aria-label={isChanged ? statusLabel(block) : undefined}
+                  className={`grid min-w-0 gap-3 rounded-xl border border-border p-4 md:grid-cols-2 md:gap-4 ${
+                    isChanged ? "bg-warning/5 ring-1 ring-warning/40" : "bg-card"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Original</p>
+                    <div className="mt-1">
+                      {block.before.length === 0 ? (
+                        <span className="text-muted-foreground/70">—</span>
+                      ) : (
+                        <p
+                          className={
+                            block.status === "unchanged"
+                              ? "text-sm whitespace-pre-wrap text-muted-foreground"
+                              : "text-sm whitespace-pre-wrap break-words"
+                          }
+                        >
+                          <Segments segments={block.before} side="before" />
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Tailored</p>
+                    <div className="mt-1">
                       {block.status === "unchanged" ? (
-                        <p className="whitespace-pre-wrap text-muted-foreground">
+                        <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                           <Segments segments={block.after} side="after" />
                         </p>
                       ) : block.after.length === 0 ? (
                         <span className="text-muted-foreground/70">—</span>
                       ) : (
-                        <p className="whitespace-pre-wrap">
+                        <p className="text-sm whitespace-pre-wrap break-words">
                           <Segments segments={block.after} side="after" />
                           {block.status !== "changed" ? (
                             <span className="mt-1 block text-xs text-muted-foreground">
@@ -148,11 +125,11 @@ export function VersionDiff({ diff }: { diff: DocumentDiff }) {
                           ) : null}
                         </p>
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       ))}
