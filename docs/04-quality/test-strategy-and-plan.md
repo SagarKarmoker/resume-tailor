@@ -93,6 +93,7 @@ Reviewers check assertion quality.
 | TC-VER-01 | Integration | `INVALID` version requires explicit confirmation to download | R-56, R-58 |
 | TC-VER-02 | Integration | Version history ordered, deletable, original restorable | R-61, R-63, R-64 |
 | TC-VER-03 | Integration | Missing artifact returns `410` with regeneration guidance | US-50 |
+| TC-VER-04 | Unit | Side-by-side diff pairs blocks, marks word-level edits, and refuses a checksum-mismatched version | R-58, R-60 |
 | TC-CHAT-01 | Integration | SSE emits ordered `progress`/`token` and exactly one terminal event | R-72 |
 | TC-CHAT-02 | Integration | Client disconnect aborts upstream within 5 s | R-72 |
 | TC-CHAT-03 | Unit | Context includes resume blocks and JD requirements, budgeted | R-71 |

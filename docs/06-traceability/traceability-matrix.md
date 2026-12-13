@@ -17,7 +17,7 @@ Every requirement must trace to a design element, at least one test, and a sprin
 | Analysis `R-30`–`R-34` | 5 | 5 | 4 | 5 |
 | Generation `R-40`–`R-46` | 7 | 7 | 6 | 7 |
 | Output `R-50`–`R-58` | 9 | 9 | 8 | 9 |
-| Review/versions `R-60`–`R-64` | 5 | 5 | 3 | 5 |
+| Review/versions `R-60`–`R-64` | 5 | 5 | 4 | 5 |
 | Chat `R-70`–`R-76` | 7 | 7 | 5 | 5 (R-74 pending O-10) |
 | Limits `R-80`–`R-85` | 6 | 6 | 6 | 6 |
 | Non-functional `NFR-01`–`NFR-18` | 18 | 18 | 12 | 18 |
@@ -63,7 +63,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-40 run binding | `TailoringRun`, model + prompt version recorded | TC-GEN-06, TC-INT-07 | US-42 | 3 | ✅ Implemented |
 | R-41 provider adapter | `LlmGateway`, OpenAI-compatible adapter, fake | TC-LLM-01 | US-42 | 3 | ✅ Implemented |
 | R-42 no fabrication | `validateRewrites` inside the graph + repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Implemented |
-| R-43 rationale | `ChangePlan` entries (schema requires rationale) | TC-AN-02 | US-43 | 3 | 🟡 Model side implemented; diff UI pending |
+| R-43 rationale | `ChangePlan` entries (schema requires rationale) | TC-AN-02 | US-43 | 3 | ✅ Implemented |
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
 | R-45 token budget | per-call cap, usage counters; run cap pending | TC-GEN-05 | US-43 | 3 | 🟡 Counters implemented; hard cap pending |
 | R-46 idempotent runs | `run_locks` primary key; idempotency key pending | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock enforced; `Idempotency-Key` replay pending |
@@ -75,8 +75,8 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
 | R-56 round trip | `renderValidated` in the run path | TC-DOCX-01, TC-DOCX-03, TC-VER-01, TC-INT-07 | US-48 | 4 | 🟡 Proven for LaTeX; DOCX/PDF pending |
 | R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
-| R-58 preview | accepted-changes list, version download route | TC-VER-01, TC-INT-08 | US-51 | 5 | 🟡 List and download implemented; inline preview pending |
-| R-60 diff view | change list with rationale per block | TC-VER-02 | US-49 | 4 | 🟡 Change list implemented; side-by-side diff pending |
+| R-58 preview | side-by-side compare page, version download route | TC-VER-01, TC-VER-04, TC-INT-08 | US-49, US-51 | 4 | 🟡 Compare page and download implemented; inline rendered preview pending |
+| R-60 diff view | `domain/document/diff`, `buildVersionComparison`, `/resumes/:id/versions/:vid` | TC-VER-04 | US-49 | 4 | ✅ Implemented |
 | R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-62 regenerate | `/api/runs` with instructions | TC-GEN-06 (variant) | US-52 | 5 | ✅ Designed |
 | R-63 restore original | immutable original artifact retained | TC-VER-02, TC-INT-06 | US-50 | 5 | 🟡 Original retained and immutable; download route pending |

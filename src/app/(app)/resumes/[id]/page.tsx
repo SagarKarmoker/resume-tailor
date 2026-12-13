@@ -56,7 +56,7 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
             {...(exportAvailable
               ? {}
               : {
-                  disabledReason: `Export is available for LaTeX today; ${resume.format.toUpperCase()} export is the next renderer.`,
+                  disabledReason: `Export is available for DOCX and LaTeX; ${resume.format.toUpperCase()} export is not available yet.`,
                 })}
           />
         </CardContent>
@@ -85,6 +85,9 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
                       </p>
                     </div>
                     <Badge variant="outline">{version.fidelity} fidelity</Badge>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/resumes/${resume.id}/versions/${version.id}`}>Compare</Link>
+                    </Button>
                     <Button asChild variant="outline" size="sm">
                       <a href={`/api/versions/${version.id}`}>Download</a>
                     </Button>

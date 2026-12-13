@@ -147,12 +147,15 @@ export function TailorForm({
                 </li>
               ))}
             </ul>
-            <div>
+            <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
                 <a href={`/api/versions/${result.version.id}`}>
                   <Download aria-hidden />
                   Download {result.version.label}
                 </a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href={`/resumes/${resumeId}/versions/${result.version.id}`}>Compare</a>
               </Button>
             </div>
           </CardContent>

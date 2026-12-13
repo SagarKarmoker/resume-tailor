@@ -33,7 +33,8 @@ repository is the source of truth; nothing important is kept in an external wiki
 | LaTeX renderer with line-addressed edits and round-trip gate | ✅ 6 tests |
 | Run persistence, accepted-change review and version download (LaTeX) | ✅ live end-to-end |
 | DOCX in-place renderer (styles, numbering, package parts preserved) | ✅ live, round-trip verified |
-| PDF re-render, SSE progress and side-by-side diff | ⏭️ next |
+| Side-by-side original vs generated comparison, block by block (US-49) | ✅ rebuilt from stored bytes, checksum-verified, 12 tests |
+| PDF re-render and SSE progress | ⏭️ next |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained
