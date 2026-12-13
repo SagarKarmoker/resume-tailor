@@ -1,0 +1,485 @@
+/* Landing page tokens — scoped so the app's shadcn palette stays untouched. */
+.page {
+  --paper: #f1f1eb;
+  --sheet: #f8f8f3;
+  --ink: #161a18;
+  --ink-soft: #575d59;
+  --rule: #ccd0c7;
+  --rule-strong: #b0b5aa;
+  --mark-add: #256752;
+  --mark-cut: #8a2f3b;
+  --accent: #1d4d7e;
+  --cta-ink: #f8f8f3;
+  --measure: 62ch;
+
+  min-height: 100dvh;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-landing-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --paper: #131614;
+    --sheet: #1a1e1b;
+    --ink: #ecefe8;
+    --ink-soft: #9aa39b;
+    --rule: #2c332e;
+    --rule-strong: #3c443e;
+    --mark-add: #6fbf9b;
+    --mark-cut: #d38591;
+    --accent: #85b0ea;
+    --cta-ink: #10140f;
+  }
+}
+
+.shell {
+  max-width: 66rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── masthead ─────────────────────────────────────────────── */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 1.15rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.wordmark {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-landing-display), Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2vw, 1.5rem);
+}
+
+.navLink {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.cta {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.05rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  color: var(--accent);
+  background-color: transparent;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background-color: var(--accent);
+  color: var(--cta-ink);
+}
+
+.ctaLarge {
+  padding: 0.75rem 1.4rem;
+  font-size: 1rem;
+}
+
+/* ── hero ─────────────────────────────────────────────────── */
+.hero {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3.5rem);
+  padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2.5rem, 5vw, 4rem);
+}
+
+.heroCopy {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.title {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--font-landing-display), Georgia, serif;
+  font-size: clamp(2.4rem, 6.2vw, 4.4rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--ink-soft);
+  font-size: clamp(1.05rem, 1.6vw, 1.15rem);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+}
+
+.actionsNote {
+  max-width: 30ch;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* ── specimen (the product's own output, marked up) ────────── */
+.specimen {
+  margin: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background-color: var(--sheet);
+}
+
+.specimenHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.specimenFile {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.specimenRows {
+  display: grid;
+}
+
+.specimenRow {
+  display: grid;
+  gap: 0.55rem 1.75rem;
+  padding: 1rem;
+}
+
+.specimenRow + .specimenRow {
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 52rem) {
+  .specimenRow {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    align-items: start;
+  }
+}
+
+.specimenLine {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.specimenLine del {
+  color: var(--mark-cut);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.specimenLine ins {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--mark-add);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.wanted {
+  border-bottom: 1px dashed var(--mark-cut);
+}
+
+.marginNote {
+  margin: 0;
+  padding-left: 0.65rem;
+  border-left: 2px solid var(--mark-add);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.marginNoteCut {
+  border-left-color: var(--mark-cut);
+}
+
+/* ── sections: title in the margin, content in the measure ── */
+.section {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 60rem) {
+  .section {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+}
+
+.sectionTitle {
+  margin: 0;
+  max-width: 26ch;
+  font-family: var(--font-landing-display), Georgia, serif;
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+}
+
+.sectionBody {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* ── steps ────────────────────────────────────────────────── */
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.step:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stepNumber {
+  font-family: var(--font-landing-display), Georgia, serif;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.stepTitle {
+  margin: 0 0 0.15rem;
+  font-weight: 500;
+}
+
+.stepBody {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--ink-soft);
+}
+
+/* ── format table ─────────────────────────────────────────── */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.formatTable {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.98rem;
+}
+
+.formatTable th,
+.formatTable td {
+  padding: 0.8rem 1rem 0.8rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+
+.formatTable thead th {
+  padding-block: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-bottom-color: var(--rule-strong);
+}
+
+.formatTable tbody th {
+  width: 5.5rem;
+  font-weight: 500;
+}
+
+.formatTable td:last-child {
+  width: 7rem;
+}
+
+.statusLive {
+  color: var(--mark-add);
+  font-weight: 500;
+}
+
+.statusNext {
+  color: var(--ink-soft);
+}
+
+/* Narrow screens: the format table becomes a stack, so nothing is clipped. */
+@media (max-width: 48rem) {
+  .tableScroll {
+    overflow-x: visible;
+  }
+
+  .formatTable {
+    min-width: 0;
+  }
+
+  .formatTable,
+  .formatTable tbody,
+  .formatTable tr,
+  .formatTable th,
+  .formatTable td {
+    display: block;
+    width: auto;
+  }
+
+  .formatTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .formatTable tr {
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .formatTable tbody th,
+  .formatTable tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .formatTable tbody th {
+    margin-bottom: 0.15rem;
+  }
+
+  .formatTable tbody td:last-child {
+    margin-top: 0.35rem;
+  }
+}
+
+/* ── prose, pull line, rules ──────────────────────────────── */
+.prose {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.prose + .prose {
+  margin-top: -0.5rem;
+}
+
+.pull {
+  margin: 0;
+  max-width: 38ch;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--mark-add);
+  font-family: var(--font-landing-display), Georgia, serif;
+  font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+}
+
+.rules {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  max-width: var(--measure);
+  list-style: none;
+}
+
+.rule {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.rule::before {
+  content: "✕";
+  position: absolute;
+  left: 0;
+  color: var(--mark-cut);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+/* ── footer ───────────────────────────────────────────────── */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding-block: 1.75rem 2.75rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.footer p {
+  margin: 0;
+  max-width: 48ch;
+}
+
+.footerNav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.footerNav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.footerNav a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
