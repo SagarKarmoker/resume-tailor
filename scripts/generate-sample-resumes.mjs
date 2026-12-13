@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+/* global process, console */
+/* eslint-disable no-console -- CLI generator: stdout is the user interface */
 /**
  * Generates realistic sample resume + job-description scenarios under sample-resumes/.
  * All people, companies and metrics are fictional, invented for trying the app end to end:

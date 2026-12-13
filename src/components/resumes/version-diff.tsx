@@ -17,8 +17,8 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "before" 
             key={index}
             className={
               side === "before"
-                ? "rounded-sm bg-red-500/15 line-through decoration-red-500/70"
-                : "rounded-sm bg-green-500/15 no-underline"
+                ? "rounded-sm bg-destructive/15 line-through decoration-destructive"
+                : "rounded-sm bg-success/20 text-foreground underline decoration-success decoration-2 underline-offset-2"
             }
           >
             {segment.text}
@@ -56,8 +56,10 @@ export function VersionDiff({ diff }: { diff: DocumentDiff }) {
           <Badge variant="destructive">{stats.removedBlocks} missing</Badge>
         ) : null}
         <span className="flex items-center gap-2 text-muted-foreground">
-          <span className="rounded-sm bg-green-500/15 px-1">added</span>
-          <span className="rounded-sm bg-red-500/15 px-1 line-through">removed</span>
+          <span className="rounded-sm bg-success/20 px-1">added</span>
+          <span className="rounded-sm bg-destructive/15 px-1 line-through decoration-destructive">
+            removed
+          </span>
         </span>
       </div>
 

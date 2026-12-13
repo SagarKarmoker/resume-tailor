@@ -263,9 +263,7 @@ export function UsagePanel({ className }: { className?: string }) {
                   tone={budgetTone}
                 />
                 {budgetState === "warning" ? (
-                  <p className="text-sm text-amber-700 dark:text-amber-400">
-                    80% of monthly budget used
-                  </p>
+                  <p className="text-sm text-warning">80% of monthly budget used</p>
                 ) : null}
                 {budgetState === "paused" ? (
                   <Alert variant="destructive">

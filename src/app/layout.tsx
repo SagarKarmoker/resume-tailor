@@ -1,7 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { Hanken_Grotesk } from "next/font/google";
 import Script from "next/script";
 
 import "./globals.css";
+
+const hanken = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-hanken",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
 
 /**
  * Pre-hydration cleanup for extension-injected attributes (Bitdefender adds `bis_*` /
@@ -38,8 +46,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#16181d" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
   ],
 };
 
@@ -47,7 +55,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // suppressHydrationWarning: browser extensions (e.g. Bitdefender's bis_*) inject
     // attributes onto <html>/<body> before hydration; those are not app-rendered diffs.
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={hanken.variable}
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <body className="min-h-dvh antialiased" suppressHydrationWarning>
         <Script id="extension-attr-cleanup" strategy="beforeInteractive">
           {EXTENSION_ATTR_CLEANUP}

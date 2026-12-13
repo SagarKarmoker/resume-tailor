@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { IBM_Plex_Sans, Newsreader } from "next/font/google";
 import {
   FileCode2,
   FileText,
@@ -12,20 +11,6 @@ import {
 
 import styles from "@/components/marketing/landing.module.css";
 
-const display = Newsreader({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-landing-display",
-  weight: ["400", "500", "600"],
-});
-
-const body = IBM_Plex_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-landing-body",
-  weight: ["400", "500", "600", "700"],
-});
-
 /**
  * Landing page.
  *
@@ -37,7 +22,7 @@ const body = IBM_Plex_Sans({
  */
 export function LandingPage() {
   return (
-    <main className={`${styles.page} ${display.variable} ${body.variable}`}>
+    <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.container}>
           <div className={styles.headerInner}>
