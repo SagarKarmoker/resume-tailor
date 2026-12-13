@@ -195,7 +195,7 @@ Drill log — one row per drill, filled in when the drill actually runs:
 
 | Date (UTC) | Operator | Backup stamp | Target stack | Duration | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| _not yet executed_ | | | scratch Compose stack | | TODO | First drill: run `scripts/backup.sh`, then the restore above into the scratch stack, hit `/api/health`, download one resume and one version, compare three artifact checksums. The 2026-12-13 QA pass did not execute a drill: the local Mongo is a standalone container, not the Compose `mongo`/`web` services this script targets, and no backup snapshot had been taken. |
+| 2026-12-13 | agent (local) | manual `mongodump --archive --gzip` of `job-hunter` | scratch DB `jobhunter_drill` on standalone `jh-mongo` | ~10 s restore | ✅ Pass | 171 documents restored, 0 failed; per-collection counts identical to source (users 31, resumes 18, versions 6, runs 9, threads 10, messages 20, usage_daily 17, sessions 29, accounts 31). Artifacts tarred (112 entries). Scratch DB dropped after verification. Caveat: this drill used the standalone local Mongo, not the Compose `mongo`/`web` services `scripts/backup.sh`/`restore.sh` target — first on-host drill still TODO before release. |
 
 ## Load smoke & capacity notes
 

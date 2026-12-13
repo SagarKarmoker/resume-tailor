@@ -79,7 +79,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-60 diff view | `domain/document/diff`, `buildVersionComparison`, `/resumes/:id/versions/:vid` | TC-VER-04 | US-49 | 4 | ✅ Implemented |
 | R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-62 regenerate | `/api/runs` `instructions` (framed preferences, validator still decides), tailor-form field | TC-GEN-06 (variant), regenerate-instructions tests | US-52 | 5 | ✅ Implemented |
-| R-63 restore original | immutable original artifact retained | TC-VER-02, TC-INT-06 | US-50 | 5 | 🟡 Original retained and immutable; download route pending |
+| R-63 restore original | immutable original artifact retained, `GET /api/resumes/[id]/original` (checksum-verified) + detail-page link | TC-VER-02, TC-INT-06 | US-50 | 5 | ✅ Implemented |
 | R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
 | R-70 thread scope | `Thread` contract model, `MongoChatRepository`, `/api/resumes/[id]/chat` | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
 | R-71 context | `askChat` + `buildChatSystemPrompt` (resume text + latest completed run's JD) | TC-CHAT-03, chat-use-case tests | US-62 | 5 | ✅ Implemented |

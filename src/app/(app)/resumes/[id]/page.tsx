@@ -42,6 +42,14 @@ export default async function ResumeDetailPage({ params }: { params: Promise<{ i
           {resume.format.toUpperCase()} · {resume.sectionCount} sections · {resume.blockCount}{" "}
           blocks · {resume.fidelity} fidelity · updated {dateFormat.format(resume.updatedAt)}
         </p>
+        <p>
+          <a
+            href={`/api/resumes/${resume.id}/original`}
+            className="text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Download original
+          </a>
+        </p>
       </div>
 
       {resume.format === "pdf" ? (
