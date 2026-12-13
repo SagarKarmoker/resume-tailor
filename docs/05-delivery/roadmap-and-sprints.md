@@ -111,6 +111,15 @@ gantt
 > services still TODO). The fake provider now scripts the tailoring graph per-role so
 > `LLM_PROVIDER=fake` runs the full pipeline offline.
 >
+> Completeness batch: JD library with file upload (O-8 approved in), coverage/gap analysis
+> persisted on runs and shown in the UI, run guards (idempotency replay, per-run token cap,
+> parser timeout), SMTP mailer adapter (`SMTP_URL` env; sender provisioning remains O-4 ops),
+> inline version preview, and chat-apply enabled by default (O-10 approved). The workspace UI
+> was redesigned around an editor's-desk design system (tokens, sidebar shell, serif document
+> titles) and screenshot-verified at desktop and mobile widths. Remaining: owner decisions
+> O-4 (sender domain), O-6 (storage move), O-11 (limit scope) and deployment (VPS/CD secrets,
+> first Compose backup drill, `db:update --advance-ref` consent for the dev database).
+>
 > Still blocked by open decisions: renderers (O-1/O-2/O-3), email verification and reset (O-4),
 > retention purge (O-9), chat-applied versions (O-10).
 

@@ -32,60 +32,60 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | --- | --- | --- | --- | --- | --- |
 | R-01 sign-up | `lib/auth.ts`, `/api/auth/[...all]` | TC-AUTH-01, TC-AUTH-02 | US-01 | 1 | ✅ Implemented |
 | R-02 session | better-auth session config | TC-AUTH-01 | US-02 | 1 | ✅ Implemented |
-| R-03 verification | `AUTH_REQUIRE_VERIFICATION` flag, `Mailer` port + log adapter wired in `lib/auth.ts` | TC-AUTH-01 (flag variant), mailer tests | US-01 | 2 | 🟡 Code implemented (log transport); production provider pending O-4 |
-| R-04 reset | `emailAndPassword.sendResetPassword` via mailer port | TC-AUTH-03, mailer tests | US-03 | 1 | 🟡 Implemented with log transport; production provider pending O-4 |
+| R-03 verification | `Mailer` port, log + SMTP (nodemailer) adapters wired in `lib/auth.ts`, `SMTP_URL` env | TC-AUTH-01 (flag variant), mailer + smtp-mailer tests | US-01 | 2 | 🟡 Implemented; production sender config pending O-4 ops |
+| R-04 reset | `emailAndPassword.sendResetPassword` via mailer port (log/SMTP) | TC-AUTH-03, mailer tests | US-03 | 1 | 🟡 Implemented; production sender config pending O-4 ops |
 | R-05 hashing | better-auth core | TC-AUTH-01 | US-01 | 1 | ✅ Implemented |
 | R-06 auth limits | better-auth built-in limits; Redis per IP+email planned | TC-LIM-01 (auth variant) | US-02 | 1 | 🟡 Per-IP implemented; per-email pending |
 | R-07 isolation | `requireUser`, repository filters | TC-AUTH-05, TC-INT-02 | US-01–US-21 | 1–3 | ✅ Implemented |
 | R-08 deletion | `delete-account` use case, `DELETE /api/me`, `RETENTION_DAYS` (default immediate) | TC-AUTH-06, delete-account tests | US-05 | 6 | ✅ Implemented (retention configurable; O-9 default chosen: immediate) |
 | R-09 session revocation | better-auth sign-out, session collection | TC-AUTH-04 | US-04 | 5 | ✅ Implemented |
 | R-10 upload | `POST /api/resumes`, `uploadResume` use case | TC-UP-01, TC-UP-02, TC-INT-06 | US-20 | 2 | ✅ Implemented |
-| R-11 original bytes | `BlobStore`, checksums | TC-PARSE-05, TC-VER-03 | US-24 | 2 | 🟡 Store implemented; upload route pending |
+| R-11 original bytes | `BlobStore`, checksums, `POST /api/resumes` | TC-PARSE-05, TC-VER-03 | US-24 | 2 | ✅ Implemented |
 | R-12 DOCX parse | `adapters/parse/docx` | TC-PARSE-01, TC-PARSE-02 | US-21 | 2 | ✅ Implemented |
 | R-13 PDF parse | `adapters/parse/pdf` | TC-PARSE-03 | US-22 | 3 | ✅ Implemented |
 | R-14 LaTeX parse | `adapters/parse/latex` | TC-PARSE-04 | US-23 | 3 | ✅ Implemented |
 | R-15 resume record | `Resume` model, status machine | TC-PARSE-05, TC-INT-01 | US-21 | 2 | ✅ Implemented |
 | R-16 hostile files | upload rules, content-length guard, parser guards | TC-UP-01, TC-UP-04 | US-20 | 2 | ✅ Implemented |
 | R-17 resume library | `GET /api/resumes`, resume list UI | TC-UP-03, TC-INT-03 | US-26 | 3 | ✅ Implemented |
-| R-18 parse sandbox | timeout + memory caps | TC-PARSE-05 | US-21 | 2 | ✅ Designed |
+| R-18 parse sandbox | `withParseTimeout` (`PARSE_TIMEOUT_MS`), upload size rules | TC-PARSE-05, parse-timeout tests | US-21 | 2 | ✅ Implemented |
 | R-19 quotas | `UsageService.assertUploadAllowed`, `UsageDaily` counters | TC-UP-02 (variant), usage-service tests | US-26 | 3 | ✅ Implemented |
-| R-20 JD paste | `/api/job-descriptions` | TC-JD-01 | US-30 | 2 | ✅ Designed |
-| R-21 JD records | `JobDescription` model | TC-JD-02 | US-30 | 2 | ✅ Designed |
-| R-22 JD structure | `extract_requirements` node | TC-JD-02 | US-31 | 3 | ✅ Designed |
-| R-23 JD as data | context builder, `screen_input` | TC-CHAT-04 | US-31, US-63 | 3, 5 | ✅ Designed |
-| R-24 JD validation | Zod schema | TC-JD-01 | US-30 | 2 | ✅ Designed |
-| R-25 JD upload | not designed (out of scope) | — | — | — | 🚫 Out of MVP (O-8) |
-| R-30 requirement extraction | `extract_requirements` | TC-JD-02 | US-31 | 3 | ✅ Designed |
-| R-31 coverage mapping | `analyze_fit`, `domain/tailoring/coverage` | TC-AN-01 | US-40 | 3 | ✅ Designed |
-| R-32 gap ranking | `domain/tailoring/gaps` | TC-AN-01 | US-41 | 3 | ✅ Designed |
-| R-33 persisted analysis | `runs` payload + UI | TC-AN-02 | US-40 | 3 | ✅ Designed |
+| R-20 JD paste | tailor form + `POST /api/job-descriptions` | TC-JD-01, job-descriptions tests | US-30 | 2 | ✅ Implemented |
+| R-21 JD records | `JobDescription` contract model + repository + library UI | TC-JD-02, job-descriptions tests | US-30 | 2 | ✅ Implemented |
+| R-22 JD structure | analysis node (`parseRequirements`) | TC-JD-02, graph tests | US-31 | 3 | ✅ Implemented |
+| R-23 JD as data | JD framed as data in prompts, `screenChatInput` | TC-CHAT-04, chat-screening tests | US-31, US-63 | 3, 5 | ✅ Implemented |
+| R-24 JD validation | Zod schemas (runs + JD API) | TC-JD-01, job-descriptions tests | US-30 | 2 | ✅ Implemented |
+| R-25 JD upload | multipart `POST /api/job-descriptions` (DOCX/PDF/TEX parsed, TXT/MD decoded) | job-descriptions tests | US-30 | 2 | ✅ Implemented (owner approved O-8) |
+| R-30 requirement extraction | analysis node | TC-JD-02, graph tests | US-31 | 3 | ✅ Implemented |
+| R-31 coverage mapping | `domain/tailoring/coverage.analyzeCoverage` | TC-AN-01, coverage tests | US-40 | 3 | ✅ Implemented |
+| R-32 gap ranking | uncovered must-haves listed first in `gaps` | TC-AN-01, coverage tests | US-41 | 3 | ✅ Implemented |
+| R-33 persisted analysis | `analysis` JSON on the run record + coverage UI in result card | TC-AN-02, run-guards tests | US-40 | 3 | ✅ Implemented |
 | R-34 block citations | change plan contract | TC-AN-02, change-plan-citations tests | US-40 | 3 | ✅ Implemented |
 | R-40 run binding | `TailoringRun`, model + prompt version recorded | TC-GEN-06, TC-INT-07 | US-42 | 3 | ✅ Implemented |
 | R-41 provider adapter | `LlmGateway`, OpenAI-compatible adapter, fake | TC-LLM-01 | US-42 | 3 | ✅ Implemented |
 | R-42 no fabrication | `validateRewrites` inside the graph + repair loop | TC-GEN-01, TC-GEN-02, TC-GEN-04 | US-44 | 3 | ✅ Implemented |
 | R-43 rationale | `ChangePlan` entries (schema requires rationale) | TC-AN-02 | US-43 | 3 | ✅ Implemented |
 | R-44 identity locked | `locked` blocks rule | TC-GEN-03 | US-44 | 3 | ✅ Implemented |
-| R-45 token budget | per-call cap, usage counters; run cap pending | TC-GEN-05 | US-43 | 3 | 🟡 Counters implemented; hard cap pending |
-| R-46 idempotent runs | `run_locks` primary key; idempotency key pending | TC-GEN-06, TC-LIM-03, TC-INT-04 | US-42 | 3 | 🟡 Lock enforced; `Idempotency-Key` replay pending |
-| R-50 output format | `DocumentRenderer` port + registry; DOCX and LaTeX adapters | TC-DOCX-01, TC-PDF-01, TC-TEX-01 | US-45–US-47 | 4 | 🟡 DOCX/LaTeX implemented; PDF next |
-| R-51 original retained | immutable source artifact | TC-VER-02 | US-24 | 2 | ✅ Designed |
+| R-45 token budget | per-call caps, usage counters, per-run hard cap (`LLM_MAX_TOKENS_PER_RUN`) | TC-GEN-05, run-guards tests | US-43 | 3 | ✅ Implemented |
+| R-46 idempotent runs | `run_locks` + `Idempotency-Key` replay from stored `resultJson` (non-unique index; same-key/different-resume race accepted) | TC-GEN-06, TC-LIM-03, TC-INT-04, run-guards tests | US-42 | 3 | ✅ Implemented |
+| R-50 output format | `DocumentRenderer` port + registry; DOCX, LaTeX and PDF adapters | TC-DOCX-01, TC-PDF-01, TC-TEX-01, render tests | US-45–US-47 | 4 | ✅ Implemented |
+| R-51 original retained | immutable source artifact + checksum-verified original download | TC-VER-02 | US-24 | 2 | ✅ Implemented |
 | R-52 DOCX fidelity | `DocxRenderer` in-place XML edits | TC-DOCX-01, TC-DOCX-02, TC-INT-10 | US-45 | 4 | ✅ Implemented |
 | R-53 PDF fidelity | `PdfRenderer` (pdf-lib text re-render, disclosed MEDIUM) + PDF-gated round trip (`comparePdfFidelity`) + UI disclosure | TC-PDF-01, render-pdf tests | US-47 | 4 | ✅ Implemented (Option A shipped; LibreOffice Option B deferred) |
 | R-54 LaTeX preamble | `LatexRenderer`, line-addressed edits | TC-TEX-01 | US-46 | 4 | ✅ Implemented |
-| R-55 page growth | fidelity report | TC-DOCX-01 | US-48 | 4 | 🟡 Structure checks implemented; page count pending renderer |
-| R-56 round trip | `renderValidated` in the run path | TC-DOCX-01, TC-DOCX-03, TC-VER-01, TC-INT-07 | US-48 | 4 | 🟡 Proven for LaTeX; DOCX/PDF pending |
-| R-57 render failure | error mapping `RENDER_FAILED` | TC-DOCX-03 | US-48 | 4 | ✅ Designed |
-| R-58 preview | side-by-side compare page, version download route | TC-VER-01, TC-VER-04, TC-INT-08 | US-49, US-51 | 4 | 🟡 Compare page and download implemented; inline rendered preview pending |
+| R-55 page growth | informational `page-count` check in PDF fidelity report | TC-DOCX-01, pdf-page-count tests | US-48 | 4 | ✅ Implemented (informational, reflow-tolerant) |
+| R-56 round trip | `renderValidated` (strict DOCX/LaTeX, PDF comparator) in the run path | TC-DOCX-01, TC-DOCX-03, TC-PDF-01, TC-VER-01, TC-INT-07 | US-48 | 4 | ✅ Implemented (all formats; integration-proven) |
+| R-57 render failure | error mapping `RENDER_FAILED`, run marked failed, lock released | TC-DOCX-03, integration test | US-48 | 4 | ✅ Implemented |
+| R-58 preview | compare page + `?inline=1` iframe (PDF) / text preview (DOCX/LaTeX) + download | TC-VER-01, TC-VER-04, TC-INT-08 | US-49, US-51 | 4 | ✅ Implemented |
 | R-60 diff view | `domain/document/diff`, `buildVersionComparison`, `/resumes/:id/versions/:vid` | TC-VER-04 | US-49 | 4 | ✅ Implemented |
-| R-61 version history | `ResumeVersion`, `/api/versions` | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-61 version history | `ResumeVersion` list on resume detail page | TC-VER-02 | US-50 | 5 | ✅ Implemented |
 | R-62 regenerate | `/api/runs` `instructions` (framed preferences, validator still decides), tailor-form field | TC-GEN-06 (variant), regenerate-instructions tests | US-52 | 5 | ✅ Implemented |
 | R-63 restore original | immutable original artifact retained, `GET /api/resumes/[id]/original` (checksum-verified) + detail-page link | TC-VER-02, TC-INT-06 | US-50 | 5 | ✅ Implemented |
-| R-64 version metadata | version fields + UI label | TC-VER-02 | US-50 | 5 | ✅ Designed |
+| R-64 version metadata | version fields + UI label/meta line | TC-VER-02 | US-50 | 5 | ✅ Implemented |
 | R-70 thread scope | `Thread` contract model, `MongoChatRepository`, `/api/resumes/[id]/chat` | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
 | R-71 context | `askChat` + `buildChatSystemPrompt` (resume text + latest completed run's JD) | TC-CHAT-03, chat-use-case tests | US-62 | 5 | ✅ Implemented |
 | R-72 streaming | `lib/sse.ts`, run route stream, chat route with gateway token streaming (`stream()` port method) | TC-CHAT-01, TC-CHAT-02, TC-RUN-01, run-stream + llm-stream + chat-streaming tests | US-61 | 5 | ✅ Implemented |
 | R-73 persistence | `ChatMessage` contract model, chat repository + APIs | TC-CHAT-01, chat-use-case tests | US-60 | 5 | ✅ Implemented |
-| R-74 apply to version | `POST /api/resumes/[id]/chat/apply` + `apply-chat` use case reusing the tailoring job behind `FEATURE_CHAT_APPLY` | chat-apply tests | US-64 | 6 | 🟡 Implemented behind flag (default off until O-10 sign-off) |
+| R-74 apply to version | `POST /api/resumes/[id]/chat/apply` + `apply-chat` use case reusing the tailoring job | chat-apply tests | US-64 | 6 | ✅ Implemented (enabled by default per owner decision O-10) |
 | R-75 scope honesty | system prompt scope guard + refusal copy (`CHAT_SCOPE_REFUSAL`), advise-only UI copy | TC-CHAT-05, chat-screening tests | US-63 | 5 | ✅ Implemented |
 | R-76 injection defence | `screenChatInput` pre-model screening, resume/JD framed as data | TC-CHAT-04, chat-screening tests | US-63 | 5 | ✅ Implemented |
 | R-80 rate limit | Redis limiter, headers | TC-LIM-01, TC-LIM-04 | US-70 | 1 | ⚠️ Scope O-11 |
@@ -93,7 +93,7 @@ decision or a known gap. Gaps are listed at the bottom and tracked as backlog it
 | R-82 usage panel | `GET /api/me/usage`, `UsagePanel` component | TC-LIM-02, usage-service tests | US-71 | 5 | ✅ Implemented |
 | R-83 cost guard | `budgetState` (80% warning → 100% paused), `x-budget-state` header, warn log | usage-budget + usage-service tests (80%/100%) | US-72 | 6 | ✅ Implemented |
 | R-84 single active run | `run_locks._id` primary key | TC-LIM-03, TC-INT-09 | US-42 | 3 | ✅ Implemented |
-| R-85 health | `/api/health` | TC-HEALTH-01 | US-73 | 6 | ✅ Designed |
+| R-85 health | `/api/health` (cache/database/storage checks) | TC-HEALTH-01, smoke e2e | US-73 | 6 | ✅ Implemented |
 
 ## ⚙️ Non-functional traceability
 

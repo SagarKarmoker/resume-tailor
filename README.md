@@ -44,6 +44,11 @@ repository is the source of truth; nothing important is kept in an external wiki
 | Chat “apply as new version” behind `FEATURE_CHAT_APPLY` (off by default, O-10) | ✅ |
 | Account deletion (`DELETE /api/me`, retention via `RETENTION_DAYS`), log/internal mailer for verification + reset | ✅ |
 | Playwright journeys: auth, tailor, chat (fake-provider offline); load-smoke script | ✅ |
+| JD library: save/reuse job descriptions, upload posting files (DOCX/PDF/TEX/TXT) | ✅ |
+| Coverage/gap analysis persisted on runs + shown in the result card | ✅ |
+| Run guards: `Idempotency-Key` replay, per-run token cap, parser timeout, PDF page-count check | ✅ |
+| SMTP mailer (nodemailer, `SMTP_URL` env; log transport remains default) | ✅ |
+| Editor's-desk UI: design tokens, sidebar shell, redesigned workspace pages | ✅ |
 
 > 📌 **O-12 decided: option A** — Prisma 8 (RC) with MongoDB, recorded in
 > [ADR-0010](docs/03-process/adr/0010-prisma8-mongodb.md). The release-candidate risk is contained
