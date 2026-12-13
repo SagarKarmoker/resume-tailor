@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repository";
 import { MongoVersionRepository } from "@/adapters/persistence/mongo/run-repository";
 import { getBlobStore } from "@/adapters/blob";
 import { AppError } from "@/lib/errors";
@@ -38,7 +39,17 @@ export const GET = handler(
     }
 
     const extension = version.format === "latex" ? "tex" : version.format;
-    const filename = `${version.label.replace(/[^\w.\- ]+/g, "_")}.${extension}`;
+    // The tailored file downloads under the ORIGINAL uploaded filename — identical
+    // name and extension, so it replaces/updates the user's own file seamlessly.
+    // (The version label/jobTitle is display metadata, not a file name.)
+    const resume = await new MongoResumeRepository().findByUserAndId(
+      version.userId,
+      version.resumeId,
+    );
+    const filename =
+      resume !== undefined
+        ? resume.source.filename.replace(/["\r\n]/g, "_")
+        : `${version.label.replace(/[^\w.\- ]+/g, "_")}.${extension}`;
 
     const inline = ((): boolean => {
       try {
