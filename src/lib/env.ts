@@ -40,6 +40,10 @@ const EnvSchema = z.object({
   RATE_LIMIT_DRIVER: z.enum(["redis", "memory"]).default("redis"),
 
   MAILER_TRANSPORT: z.enum(["log", "smtp", "api"]).default("log"),
+  /** SMTP connection URL for the smtp mailer transport ("" = not configured). */
+  SMTP_URL: z.string().default(""),
+  MAIL_FROM: z.string().default("no-reply@job-hunter.local"),
+  PARSE_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   /**
    * Account-deletion retention window in days (open decision O-9).
    * `0` (default) purges everything immediately; `> 0` soft-deletes resumes at request time
@@ -47,7 +51,7 @@ const EnvSchema = z.object({
    */
   RETENTION_DAYS: z.coerce.number().int().nonnegative().default(0),
 
-  FEATURE_CHAT_APPLY: z.enum(["true", "false"]).default("false"),
+  FEATURE_CHAT_APPLY: z.enum(["true", "false"]).default("true"),
   FEATURE_PDF_OUTPUT: z.enum(["true", "false"]).default("true"),
   FEATURE_TEX_COMPILE: z.enum(["true", "false"]).default("false"),
   FEATURE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("false"),

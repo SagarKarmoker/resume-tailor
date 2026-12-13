@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Loader2, Wand2 } from "lucide-react";
+import { Check, Download, Loader2, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,32 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+interface JobDescriptionRecord {
+  id: string;
+  title?: string | null;
+  company?: string | null;
+  text?: string | null;
+  source?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface RunAnalysis {
+  requirements?: { must?: string[]; nice?: string[] };
+  coverage?: { term: string; tier?: string; covered?: boolean; blockIds?: string[] }[];
+  coveredCount?: number;
+  totalCount?: number;
+  coveragePct?: number;
+  gaps?: string[];
+}
+
 interface RunResponse {
   run: { id: string; model: string; promptVersion: string; tokensIn: number; tokensOut: number };
   version: { id: string; label: string; bytes: number; sha256: string };
   fidelity: { valid: boolean; score: number };
   repairs: number;
   changes: { blockId: string; text: string; rationale: string }[];
+  analysis?: RunAnalysis;
 }
 
 interface StreamFrame {
@@ -66,6 +86,11 @@ function parseFrame(raw: string): StreamFrame | undefined {
   return data.length === 0 ? undefined : { event, data: data.join("\n") };
 }
 
+function jobDescriptionLabel(record: JobDescriptionRecord): string {
+  const title = record.title?.trim() ? record.title.trim() : "Untitled job description";
+  return record.company?.trim() ? `${title} — ${record.company.trim()}` : title;
+}
+
 /**
  * Tailoring form (US-42, US-43, US-49).
  *
@@ -84,13 +109,132 @@ export function TailorForm({
   const [error, setError] = useState<string | undefined>();
   const [result, setResult] = useState<RunResponse | undefined>();
   const [progress, setProgress] = useState<{ message: string; pct: number } | undefined>();
+  const [jobTitle, setJobTitle] = useState("");
+  const [company, setCompany] = useState("");
+  const [jdText, setJdText] = useState("");
+  const [savedJds, setSavedJds] = useState<JobDescriptionRecord[]>([]);
+  const [jdLoadFailed, setJdLoadFailed] = useState(false);
+  const [selectedJdId, setSelectedJdId] = useState("");
+  const [savingJd, setSavingJd] = useState(false);
+  const [saveJdError, setSaveJdError] = useState<string | undefined>();
+  const [uploadingJd, setUploadingJd] = useState(false);
+  const [uploadJdError, setUploadJdError] = useState<string | undefined>();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSavedJobDescriptions() {
+      try {
+        const response = await fetch("/api/job-descriptions", {
+          headers: { accept: "application/json" },
+        });
+        const payload = (await response.json().catch(() => undefined)) as
+          { jobDescriptions?: JobDescriptionRecord[] } | undefined;
+        if (cancelled) return;
+        if (!response.ok || !Array.isArray(payload?.jobDescriptions)) {
+          setJdLoadFailed(true);
+          return;
+        }
+        setSavedJds(
+          payload.jobDescriptions.filter(
+            (record) =>
+              record !== null && typeof record === "object" && typeof record.id === "string",
+          ),
+        );
+      } catch {
+        if (!cancelled) setJdLoadFailed(true);
+      }
+    }
+
+    void loadSavedJobDescriptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function selectSavedJobDescription(id: string) {
+    setSelectedJdId(id);
+    if (id.length === 0) return;
+    const record = savedJds.find((entry) => entry.id === id);
+    if (record === undefined) return;
+    setJobTitle(record.title ?? "");
+    setCompany(record.company ?? "");
+    setJdText(record.text ?? "");
+  }
+
+  async function saveJobDescription() {
+    if (savingJd || jdText.trim().length === 0) return;
+    setSaveJdError(undefined);
+    setSavingJd(true);
+    try {
+      const response = await fetch("/api/job-descriptions", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          title: jobTitle.trim() || undefined,
+          company: company.trim() || undefined,
+          text: jdText,
+        }),
+      });
+      const payload = (await response.json().catch(() => undefined)) as
+        { jobDescription?: JobDescriptionRecord; error?: { message?: string } } | undefined;
+      if (!response.ok || payload?.jobDescription?.id === undefined) {
+        setSaveJdError(
+          payload?.error?.message ?? "This job description could not be saved. Try again.",
+        );
+        return;
+      }
+      const record = payload.jobDescription;
+      setSavedJds((previous) => [record, ...previous.filter((entry) => entry.id !== record.id)]);
+      setSelectedJdId(record.id);
+    } catch {
+      setSaveJdError(
+        "This job description could not be saved. Check your connection and try again.",
+      );
+    } finally {
+      setSavingJd(false);
+    }
+  }
+
+  async function uploadJobDescriptionFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (file === undefined || uploadingJd) return;
+    setUploadJdError(undefined);
+    setUploadingJd(true);
+    try {
+      const formData = new FormData();
+      formData.set("file", file);
+      const response = await fetch("/api/job-descriptions", {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: formData,
+      });
+      const payload = (await response.json().catch(() => undefined)) as
+        { jobDescription?: JobDescriptionRecord; error?: { message?: string } } | undefined;
+      if (!response.ok || payload?.jobDescription?.id === undefined) {
+        setUploadJdError(payload?.error?.message ?? "This file could not be uploaded. Try again.");
+        return;
+      }
+      const record = payload.jobDescription;
+      setJobTitle(record.title ?? "");
+      setCompany(record.company ?? "");
+      setJdText(record.text ?? "");
+      setSavedJds((previous) => [record, ...previous.filter((entry) => entry.id !== record.id)]);
+      setSelectedJdId(record.id);
+    } catch {
+      setUploadJdError("This file could not be uploaded. Check your connection and try again.");
+    } finally {
+      input.value = "";
+      setUploadingJd(false);
+    }
+  }
 
   async function submit(formData: FormData) {
     setError(undefined);
     setResult(undefined);
     setProgress(undefined);
 
-    const jobDescription = String(formData.get("jobDescription") ?? "").trim();
+    const jobDescription = jdText.trim();
     const instructions = String(formData.get("instructions") ?? "")
       .trim()
       .slice(0, 2000);
@@ -99,6 +243,10 @@ export function TailorForm({
       return;
     }
 
+    const selectedRecord =
+      selectedJdId.length > 0 ? savedJds.find((entry) => entry.id === selectedJdId) : undefined;
+    const useSavedId = selectedRecord !== undefined && jdText === (selectedRecord.text ?? "");
+
     setBusy(true);
     try {
       const response = await fetch("/api/runs", {
@@ -106,8 +254,9 @@ export function TailorForm({
         headers: { "content-type": "application/json", accept: "text/event-stream" },
         body: JSON.stringify({
           resumeId,
-          jobDescription,
-          jobTitle: String(formData.get("jobTitle") ?? "").trim() || undefined,
+          ...(useSavedId ? { jobDescriptionId: selectedRecord.id } : { jobDescription }),
+          jobTitle: jobTitle.trim() || undefined,
+          company: company.trim() || undefined,
           instructions: instructions || undefined,
         }),
       });
@@ -149,6 +298,26 @@ export function TailorForm({
     }
   }
 
+  const analysis = result?.analysis;
+  const coverageEntries = analysis?.coverage ?? [];
+  const mustCoverage = coverageEntries.filter((entry) => entry.tier === "must");
+  const gaps =
+    analysis?.gaps ?? mustCoverage.filter((entry) => !entry.covered).map((entry) => entry.term);
+  const coveredMustTerms =
+    mustCoverage.length > 0
+      ? mustCoverage.filter((entry) => entry.covered).map((entry) => entry.term)
+      : (analysis?.requirements?.must ?? []).filter((term) => !gaps.includes(term));
+  const coveredCount =
+    analysis?.coveredCount ?? coverageEntries.filter((entry) => entry.covered).length;
+  const totalCount =
+    analysis?.totalCount ??
+    (coverageEntries.length > 0
+      ? coverageEntries.length
+      : (analysis?.requirements?.must?.length ?? 0) + (analysis?.requirements?.nice?.length ?? 0));
+  const coveragePct =
+    analysis?.coveragePct ?? (totalCount > 0 ? Math.round((coveredCount / totalCount) * 100) : 0);
+  const coveragePctClamped = Math.min(100, Math.max(0, coveragePct));
+
   return (
     <div className="flex flex-col gap-4">
       <form
@@ -165,21 +334,106 @@ export function TailorForm({
             name="jobTitle"
             placeholder="Senior Backend Engineer"
             disabled={busy}
+            value={jobTitle}
+            onChange={(event) => setJobTitle(event.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jobDescription">Job description</Label>
+          <Label htmlFor="jobCompany">Company (optional)</Label>
+          <Input
+            id="jobCompany"
+            name="company"
+            placeholder="Acme Inc."
+            disabled={busy}
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="savedJobDescription">Saved job description</Label>
+          <select
+            id="savedJobDescription"
+            value={selectedJdId}
+            disabled={busy || jdLoadFailed}
+            title={
+              jdLoadFailed
+                ? "Saved job descriptions could not be loaded. You can still paste a job description below."
+                : undefined
+            }
+            onChange={(event) => selectSavedJobDescription(event.target.value)}
+            className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Paste below or choose a saved one…</option>
+            {savedJds.map((record) => (
+              <option key={record.id} value={record.id}>
+                {jobDescriptionLabel(record)}
+              </option>
+            ))}
+          </select>
+          {jdLoadFailed ? (
+            <p className="text-xs text-muted-foreground">
+              Saved job descriptions are unavailable right now.
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="jobDescription">Job description</Label>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy || savingJd || jdText.trim().length === 0}
+              onClick={() => void saveJobDescription()}
+            >
+              {savingJd ? <Loader2 aria-hidden className="animate-spin" /> : null}
+              {savingJd ? "Saving…" : "Save to library"}
+            </Button>
+          </div>
           <textarea
             id="jobDescription"
             name="jobDescription"
             required
             minLength={40}
             rows={10}
+            value={jdText}
+            onChange={(event) => setJdText(event.target.value)}
             disabled={busy || disabledReason !== undefined}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             placeholder="Paste the posting you are targeting…"
           />
+        </div>
+
+        {saveJdError !== undefined ? (
+          <Alert variant="destructive" title="Job description not saved">
+            {saveJdError}
+          </Alert>
+        ) : null}
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="jobDescriptionFile">Upload job description file</Label>
+          <Input
+            id="jobDescriptionFile"
+            name="jobDescriptionFile"
+            type="file"
+            accept=".docx,.pdf,.tex,.txt,.md"
+            disabled={busy || uploadingJd}
+            aria-describedby="job-description-file-hint"
+            onChange={(event) => void uploadJobDescriptionFile(event.currentTarget)}
+          />
+          <p id="job-description-file-hint" className="text-xs text-muted-foreground">
+            {uploadingJd
+              ? "Uploading and reading the file…"
+              : "DOCX, PDF, .tex, .txt or Markdown. We'll read the text into the box above."}
+          </p>
+          {uploadJdError !== undefined ? (
+            <p role="alert" className="text-xs text-destructive">
+              {uploadJdError}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -246,6 +500,49 @@ export function TailorForm({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
+            {analysis !== undefined ? (
+              <section
+                aria-label="Requirement coverage"
+                className="flex flex-col gap-2 rounded-md border border-border px-3 py-2"
+              >
+                <p className="text-sm font-medium">
+                  Requirement coverage {coveredCount}/{totalCount} ({coveragePct}%)
+                </p>
+                <div
+                  role="progressbar"
+                  aria-label="Requirement coverage"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={coveragePctClamped}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${coveragePctClamped}%` }}
+                  />
+                </div>
+                {coveredMustTerms.length > 0 ? (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {coveredMustTerms.map((term) => (
+                      <li
+                        key={term}
+                        className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs"
+                      >
+                        <Check aria-hidden className="size-3" />
+                        {term}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {gaps.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">Gaps: {gaps.join(", ")}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    All must-have requirements are evidenced in your resume.
+                  </p>
+                )}
+              </section>
+            ) : null}
             <ul className="flex flex-col gap-2">
               {result.changes.map((change) => (
                 <li key={change.blockId} className="rounded-md border border-border px-3 py-2">

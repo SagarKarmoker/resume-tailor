@@ -15,8 +15,14 @@ import { requireUser } from "@/lib/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const INLINE_CONTENT_TYPES = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  latex: "text/x-tex; charset=utf-8",
+} as const;
+
 export const GET = handler(
-  async (_request, context: { params: Promise<{ id: string }> }, requestId) => {
+  async (request, context: { params: Promise<{ id: string }> }, requestId) => {
     const user = await requireUser();
     const { id } = await context.params;
 
@@ -34,11 +40,23 @@ export const GET = handler(
     const extension = version.format === "latex" ? "tex" : version.format;
     const filename = `${version.label.replace(/[^\w.\- ]+/g, "_")}.${extension}`;
 
+    const inline = ((): boolean => {
+      try {
+        return new URL(request.url).searchParams.get("inline") === "1";
+      } catch {
+        try {
+          return new URL(request.url, "http://localhost").searchParams.get("inline") === "1";
+        } catch {
+          return false;
+        }
+      }
+    })();
+
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: {
-        "content-type": "application/octet-stream",
-        "content-disposition": `attachment; filename="${filename}"`,
+        "content-type": inline ? INLINE_CONTENT_TYPES[version.format] : "application/octet-stream",
+        "content-disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
         "content-length": String(bytes.byteLength),
         "x-request-id": requestId,
         "cache-control": "private, no-store",

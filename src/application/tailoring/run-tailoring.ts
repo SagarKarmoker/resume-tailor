@@ -1,4 +1,5 @@
 import type { ParsedDocument } from "@/domain/document/types";
+import { analyzeCoverage, type RunAnalysis } from "@/domain/tailoring/coverage";
 import { emitProgress, type ProgressSink } from "@/domain/tailoring/progress";
 import type { TailoringResult } from "@/pipelines/tailoring/graph";
 import type { BlobStore } from "@/ports/blob-store";
@@ -47,6 +48,8 @@ export interface RunTailoringDeps {
   }) => Promise<TailoringResult>;
   model: string;
   promptVersion: string;
+  /** Per-run token budget (R-45); a run whose usage exceeds it fails before rendering. */
+  maxTokensPerRun?: number;
   lockTtlSeconds?: number;
   now?: () => Date;
   /** Stage listener; the HTTP route turns these into `progress` events on the stream. */
@@ -61,6 +64,13 @@ export interface RunTailoringInput {
   company?: string;
   /** Optional regenerate preferences (US-52, R-62); prompt context only, never facts. */
   instructions?: string;
+  /**
+   * Client-supplied idempotency key (R-46, from the `Idempotency-Key` header): a completed run
+   * for the same user+key replays its stored output instead of spending tokens again. The key
+   * is scoped to the user, not the resume — the same key on a different resume can double-run,
+   * because the backing index is deliberately non-unique (multi-null inserts must not collide).
+   */
+  idempotencyKey?: string;
 }
 
 export interface RunTailoringOutput {
@@ -70,6 +80,29 @@ export interface RunTailoringOutput {
   repairs: number;
   /** Accepted changes, for the review screen (R-43). */
   changes: { blockId: string; text: string; rationale: string }[];
+  /** Requirement coverage of the tailored document (R-30–R-33). */
+  analysis: RunAnalysis;
+}
+
+/**
+ * Minimal shape check for a stored run output before it is replayed (R-46). The stored JSON was
+ * written by this same code path at completion, so anything else means the row is corrupt and
+ * must not be handed back as if it were a fresh result.
+ */
+function isStoredRunOutput(value: unknown): value is RunTailoringOutput {
+  if (typeof value !== "object" || value === null) return false;
+  const output = value as Record<string, unknown>;
+  return (
+    typeof output["run"] === "object" &&
+    output["run"] !== null &&
+    typeof output["version"] === "object" &&
+    output["version"] !== null &&
+    typeof output["fidelity"] === "object" &&
+    output["fidelity"] !== null &&
+    Array.isArray(output["changes"]) &&
+    typeof output["analysis"] === "object" &&
+    output["analysis"] !== null
+  );
 }
 
 export async function runTailoringJob(
@@ -77,6 +110,42 @@ export async function runTailoringJob(
   input: RunTailoringInput,
 ): Promise<RunTailoringOutput> {
   const now = deps.now ?? (() => new Date());
+
+  // Idempotent replay (R-46) comes first, before the lock and any model spend: a client that
+  // retries with the same key gets the completed run's stored output verbatim. A queued/running
+  // run for the key conflicts (retry later); a failed or absent one simply runs fresh below.
+  // Race note: the key index is non-unique by design, so the same key submitted concurrently
+  // for *different* resumes can double-run — there is no unique constraint to catch it here.
+  if (input.idempotencyKey) {
+    const existing = await deps.runs.findByIdempotencyKey(input.userId, input.idempotencyKey);
+    if (existing !== undefined) {
+      if (existing.status === "completed" && existing.resultJson !== undefined) {
+        let stored: unknown;
+        try {
+          stored = JSON.parse(existing.resultJson);
+        } catch {
+          throw new AppError(
+            "INTERNAL",
+            "The stored result for this idempotency key is unreadable",
+          );
+        }
+        if (!isStoredRunOutput(stored)) {
+          throw new AppError(
+            "INTERNAL",
+            "The stored result for this idempotency key is unreadable",
+          );
+        }
+        return stored;
+      }
+      if (existing.status === "queued" || existing.status === "running") {
+        throw new AppError(
+          "RUN_CONFLICT",
+          "A run with this idempotency key is already in progress",
+        );
+      }
+    }
+  }
+
   const resume = await deps.resumes.findByUserAndId(input.userId, input.resumeId);
   if (resume === undefined || resume.deletedAt !== undefined) {
     throw new AppError("NOT_FOUND", "Resume not found");
@@ -120,6 +189,9 @@ export async function runTailoringJob(
       status: "queued",
       ...(input.jobTitle ? { jobTitle: input.jobTitle } : {}),
       ...(input.company ? { company: input.company } : {}),
+      // Analysis/resultJson are only known at completion; the key is recorded now so a retry
+      // can find this run (R-46).
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       jobDescription: input.jobDescription,
       model: deps.model,
       promptVersion: deps.promptVersion,
@@ -138,6 +210,17 @@ export async function runTailoringJob(
     const rewrites = Object.fromEntries(
       tailored.plan.rewrites.map((change) => [change.blockId, change.text]),
     );
+
+    // Per-run token budget (R-45) is enforced before any rendering work: the run record is
+    // marked failed by the catch below, and no version is produced from an over-budget run.
+    if (deps.maxTokensPerRun && tailored.usage.totalTokens > deps.maxTokensPerRun) {
+      throw new AppError("LIMIT_EXCEEDED", "token budget for one run exceeded");
+    }
+
+    // Coverage is judged against the effective (rewritten) text, so evidence the tailoring
+    // added counts — then it is persisted with the run at completion (R-33).
+    const analysis = analyzeCoverage(document, tailored.requirements, rewrites);
+
     const renderer = deps.rendererFor(document.format);
 
     emitProgress(deps.onProgress, {
@@ -187,6 +270,35 @@ export async function runTailoringJob(
         createdAt: now(),
       });
 
+      const finishedAt = now();
+      const fetchedRun = await deps.runs.findForUser(input.userId, runId);
+      if (fetchedRun === undefined) {
+        throw new AppError("INTERNAL", "The run disappeared after completion");
+      }
+
+      // The output is built first so its serialised form can be stored on the run record for
+      // idempotent replay (R-46) in the same write that completes the run. The run is patched
+      // to the completed state markCompleted is about to write.
+      const run: TailoringRunRecord = {
+        ...fetchedRun,
+        status: "completed",
+        versionId,
+        tokensIn: tailored.usage.promptTokens,
+        tokensOut: tailored.usage.completionTokens,
+        costUsd: 0,
+        repairPasses: tailored.repairPasses,
+        finishedAt,
+        analysis: JSON.stringify(analysis),
+      };
+      const output: RunTailoringOutput = {
+        run,
+        version,
+        fidelity: { valid: rendered.fidelity.valid, score: rendered.fidelity.score },
+        repairs: tailored.repairPasses,
+        changes: tailored.plan.rewrites,
+        analysis,
+      };
+
       await deps.runs.markCompleted({
         id: runId,
         versionId,
@@ -194,25 +306,16 @@ export async function runTailoringJob(
         tokensOut: tailored.usage.completionTokens,
         costUsd: 0,
         repairPasses: tailored.repairPasses,
-        finishedAt: now(),
+        finishedAt,
+        analysis: JSON.stringify(analysis),
+        resultJson: JSON.stringify(output),
       });
 
       await deps.resumes.updateStatus(input.userId, resume.id, "ready", {
         currentVersionId: versionId,
       });
 
-      const run = await deps.runs.findForUser(input.userId, runId);
-      if (run === undefined) {
-        throw new AppError("INTERNAL", "The run disappeared after completion");
-      }
-
-      return {
-        run,
-        version,
-        fidelity: { valid: rendered.fidelity.valid, score: rendered.fidelity.score },
-        repairs: tailored.repairPasses,
-        changes: tailored.plan.rewrites,
-      };
+      return output;
     } catch (error) {
       await deps.blobStore.delete(blob.key).catch(() => undefined);
       throw error;

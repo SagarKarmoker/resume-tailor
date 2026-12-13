@@ -101,6 +101,14 @@ function makeDeps(
       fidelity: { valid: true, score: 1 },
       repairs: 0,
       changes: [],
+      analysis: {
+        requirements: { must: [], nice: [] },
+        coverage: [],
+        coveredCount: 0,
+        totalCount: 0,
+        coveragePct: 0,
+        gaps: [],
+      },
     };
   };
 

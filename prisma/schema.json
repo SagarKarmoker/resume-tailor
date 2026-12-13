@@ -8,6 +8,10 @@
       "model": "ChatMessage",
       "namespace": "__unbound__"
     },
+    "job_descriptions": {
+      "model": "JobDescription",
+      "namespace": "__unbound__"
+    },
     "resume_versions": {
       "model": "ResumeVersion",
       "namespace": "__unbound__"
@@ -110,6 +114,96 @@
                 },
                 "threadId": {
                   "field": "threadId"
+                },
+                "userId": {
+                  "field": "userId"
+                }
+              }
+            }
+          },
+          "JobDescription": {
+            "fields": {
+              "company": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/date@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/objectId@1",
+                  "kind": "scalar"
+                }
+              },
+              "source": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
+              "text": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
+              "title": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/date@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/objectId@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "collection": "job_descriptions",
+              "fields": {
+                "company": {
+                  "field": "company"
+                },
+                "createdAt": {
+                  "field": "createdAt"
+                },
+                "id": {
+                  "field": "_id"
+                },
+                "source": {
+                  "field": "source"
+                },
+                "text": {
+                  "field": "text"
+                },
+                "title": {
+                  "field": "title"
+                },
+                "updatedAt": {
+                  "field": "updatedAt"
                 },
                 "userId": {
                   "field": "userId"
@@ -479,6 +573,13 @@
           },
           "TailoringRun": {
             "fields": {
+              "analysis": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
               "attempts": {
                 "nullable": false,
                 "type": {
@@ -535,6 +636,13 @@
                   "kind": "scalar"
                 }
               },
+              "idempotencyKey": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
               "jobDescription": {
                 "nullable": false,
                 "type": {
@@ -567,6 +675,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "mongo/int32@1",
+                  "kind": "scalar"
+                }
+              },
+              "resultJson": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
                   "kind": "scalar"
                 }
               },
@@ -624,6 +739,9 @@
             "storage": {
               "collection": "tailoring_runs",
               "fields": {
+                "analysis": {
+                  "field": "analysis"
+                },
                 "attempts": {
                   "field": "attempts"
                 },
@@ -648,6 +766,9 @@
                 "id": {
                   "field": "_id"
                 },
+                "idempotencyKey": {
+                  "field": "idempotencyKey"
+                },
                 "jobDescription": {
                   "field": "jobDescription"
                 },
@@ -662,6 +783,9 @@
                 },
                 "repairPasses": {
                   "field": "repairPasses"
+                },
+                "resultJson": {
+                  "field": "resultJson"
                 },
                 "resumeId": {
                   "field": "resumeId"
@@ -930,6 +1054,74 @@
                     "createdAt",
                     "role",
                     "threadId",
+                    "userId"
+                  ]
+                },
+                "kind": "mongo-validator",
+                "validationAction": "error",
+                "validationLevel": "strict"
+              }
+            },
+            "job_descriptions": {
+              "indexes": [
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    },
+                    {
+                      "direction": 1,
+                      "field": "updatedAt"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1_updatedAt_1"
+                }
+              ],
+              "kind": "mongo-collection",
+              "validator": {
+                "jsonSchema": {
+                  "additionalProperties": false,
+                  "bsonType": "object",
+                  "properties": {
+                    "_id": {
+                      "bsonType": "objectId"
+                    },
+                    "company": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "createdAt": {
+                      "bsonType": "date"
+                    },
+                    "source": {
+                      "bsonType": "string"
+                    },
+                    "text": {
+                      "bsonType": "string"
+                    },
+                    "title": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "updatedAt": {
+                      "bsonType": "date"
+                    },
+                    "userId": {
+                      "bsonType": "objectId"
+                    }
+                  },
+                  "required": [
+                    "_id",
+                    "createdAt",
+                    "source",
+                    "text",
+                    "updatedAt",
                     "userId"
                   ]
                 },
@@ -1227,6 +1419,20 @@
                   ],
                   "kind": "mongo-index",
                   "name": "userId_1_createdAt_1"
+                },
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "userId"
+                    },
+                    {
+                      "direction": 1,
+                      "field": "idempotencyKey"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "userId_1_idempotencyKey_1"
                 }
               ],
               "kind": "mongo-collection",
@@ -1237,6 +1443,12 @@
                   "properties": {
                     "_id": {
                       "bsonType": "objectId"
+                    },
+                    "analysis": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
                     },
                     "attempts": {
                       "bsonType": "int"
@@ -1271,6 +1483,12 @@
                         "date"
                       ]
                     },
+                    "idempotencyKey": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
+                    },
                     "jobDescription": {
                       "bsonType": "string"
                     },
@@ -1288,6 +1506,12 @@
                     },
                     "repairPasses": {
                       "bsonType": "int"
+                    },
+                    "resultJson": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
                     },
                     "resumeId": {
                       "bsonType": "objectId"
@@ -1473,7 +1697,7 @@
         "kind": "mongo-database"
       }
     },
-    "storageHash": "795ac00382f504f391b28fd7fe1d6d900ea25723b4abd14eff03054ef14d3693"
+    "storageHash": "71354b333aa8ec0d37d0ab353dd49dce64f0b00071da2d86eb9ef0b503145071"
   },
   "requiredCapabilities": [],
   "extensions": {},

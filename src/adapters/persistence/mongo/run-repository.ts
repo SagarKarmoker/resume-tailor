@@ -34,6 +34,9 @@ type RunRow = {
   errorCode: string | null;
   errorMessage: string | null;
   versionId: unknown;
+  analysis: string | null;
+  idempotencyKey: string | null;
+  resultJson: string | null;
   createdAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
@@ -59,6 +62,13 @@ function toRun(row: RunRow): TailoringRunRecord {
     ...(row.errorMessage !== null ? { errorMessage: row.errorMessage } : {}),
     ...(row.versionId !== null && row.versionId !== undefined
       ? { versionId: String(row.versionId) }
+      : {}),
+    ...(row.analysis !== null && row.analysis !== undefined ? { analysis: row.analysis } : {}),
+    ...(row.idempotencyKey !== null && row.idempotencyKey !== undefined
+      ? { idempotencyKey: row.idempotencyKey }
+      : {}),
+    ...(row.resultJson !== null && row.resultJson !== undefined
+      ? { resultJson: row.resultJson }
       : {}),
     createdAt: new Date(row.createdAt),
     ...(row.startedAt !== null ? { startedAt: new Date(row.startedAt) } : {}),
@@ -116,6 +126,9 @@ export class MongoRunRepository implements RunRepository {
       errorCode: null,
       errorMessage: null,
       versionId: null,
+      analysis: input.analysis ?? null,
+      idempotencyKey: input.idempotencyKey ?? null,
+      resultJson: input.resultJson ?? null,
       createdAt: input.createdAt,
       startedAt: null,
       finishedAt: null,
@@ -152,6 +165,14 @@ export class MongoRunRepository implements RunRepository {
     return row === null ? undefined : toRun(row);
   }
 
+  async findByIdempotencyKey(userId: string, key: string): Promise<TailoringRunRecord | undefined> {
+    const row = (await getOrm()
+      .orm.tailoring_runs.where({ userId, idempotencyKey: key })
+      .orderBy({ createdAt: 1 })
+      .first()) as unknown as RunRow | null;
+    return row === null ? undefined : toRun(row);
+  }
+
   async markRunning(id: string, startedAt: Date): Promise<void> {
     await getOrm()
       .orm.tailoring_runs.where({ id })
@@ -166,16 +187,22 @@ export class MongoRunRepository implements RunRepository {
     costUsd: number;
     repairPasses: number;
     finishedAt: Date;
+    analysis?: string;
+    resultJson?: string;
   }): Promise<void> {
-    await getOrm().orm.tailoring_runs.where({ id: input.id }).update({
-      status: "completed",
-      versionId: input.versionId,
-      tokensIn: input.tokensIn,
-      tokensOut: input.tokensOut,
-      costUsd: input.costUsd,
-      repairPasses: input.repairPasses,
-      finishedAt: input.finishedAt,
-    });
+    await getOrm()
+      .orm.tailoring_runs.where({ id: input.id })
+      .update({
+        status: "completed",
+        versionId: input.versionId,
+        tokensIn: input.tokensIn,
+        tokensOut: input.tokensOut,
+        costUsd: input.costUsd,
+        repairPasses: input.repairPasses,
+        finishedAt: input.finishedAt,
+        ...(input.analysis !== undefined ? { analysis: input.analysis } : {}),
+        ...(input.resultJson !== undefined ? { resultJson: input.resultJson } : {}),
+      });
   }
 
   async markFailed(input: {

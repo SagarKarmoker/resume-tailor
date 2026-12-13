@@ -1,6 +1,7 @@
 import type { DocumentFormat } from "@/domain/document/types";
-import type { DocumentParser } from "@/ports/document-parser";
+import type { DocumentParser, ParseInput } from "@/ports/document-parser";
 import { AppError } from "@/lib/errors";
+import { serverEnv } from "@/lib/env";
 
 import { DocxParser } from "@/adapters/parse/docx/parser";
 import { LatexParser } from "@/adapters/parse/latex/parser";
@@ -53,6 +54,44 @@ export function createParser(format: DocumentFormat): DocumentParser {
   return PARSERS[format]();
 }
 
+/**
+ * Race a parse against a deadline (R-18). A parser stuck on a malformed or hostile file must
+ * fail the request, not hold it: at `ms` the caller gets `PARSE_FAILED` and the run stops.
+ * The underlying promise keeps a catch handler after the race is lost so its late rejection
+ * can never surface as an unhandled rejection. A non-positive or non-finite deadline disables
+ * the timeout (the parse simply runs).
+ */
+export async function withParseTimeout<T>(parseFn: () => Promise<T>, ms: number): Promise<T> {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return parseFn();
+  }
+
+  const parsePromise = parseFn();
+  parsePromise.catch(() => undefined);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new AppError("PARSE_FAILED", "Parsing the resume timed out"));
+    }, ms);
+  });
+
+  try {
+    return await Promise.race([parsePromise, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 export function createParserFor(filename: string, mimeType: string): DocumentParser {
-  return createParser(detectFormat(filename, mimeType));
+  const parser = createParser(detectFormat(filename, mimeType));
+
+  return {
+    format: parser.format,
+    name: parser.name,
+    version: parser.version,
+    // Env is read lazily per parse so merely constructing the registry never requires config.
+    parse: (input: ParseInput) =>
+      withParseTimeout(() => parser.parse(input), serverEnv().PARSE_TIMEOUT_MS),
+  };
 }

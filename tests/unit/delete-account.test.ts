@@ -151,6 +151,9 @@ class FakeRunRepository implements RunRepository {
   async findLatestCompletedForResume(): Promise<TailoringRunRecord | undefined> {
     return undefined;
   }
+  async findByIdempotencyKey(): Promise<TailoringRunRecord | undefined> {
+    return undefined;
+  }
   async markRunning(): Promise<void> {
     throw new Error("not used");
   }

@@ -46,6 +46,7 @@ export function buildRunDeps(onProgress?: ProgressSink): RunTailoringDeps {
         },
       ),
     model: env.LLM_MODEL_REWRITE,
+    maxTokensPerRun: env.LLM_MAX_TOKENS_PER_RUN,
     promptVersion: PROMPT_VERSION,
     ...(onProgress ? { onProgress } : {}),
   };

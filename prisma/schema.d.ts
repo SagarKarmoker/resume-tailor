@@ -17,7 +17,7 @@ import type {
 } from '@prisma/orm-mongo/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'795ac00382f504f391b28fd7fe1d6d900ea25723b4abd14eff03054ef14d3693'>;
+  StorageHashBase<'71354b333aa8ec0d37d0ab353dd49dce64f0b00071da2d86eb9ef0b503145071'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'67feb08173c52ded68d78fc12ab21d028c4bb9a0b90d162f518e67a8bad4c589'>;
@@ -53,6 +53,17 @@ export namespace Models {
     runId: FieldOutputTypes['__unbound__']['ChatMessage']['runId'];
     threadId: FieldOutputTypes['__unbound__']['ChatMessage']['threadId'];
     userId: FieldOutputTypes['__unbound__']['ChatMessage']['userId'];
+    readonly [RelationKeys]?: never;
+  };
+  export type unbound_JobDescription = {
+    company: FieldOutputTypes['__unbound__']['JobDescription']['company'];
+    createdAt: FieldOutputTypes['__unbound__']['JobDescription']['createdAt'];
+    id: FieldOutputTypes['__unbound__']['JobDescription']['id'];
+    source: FieldOutputTypes['__unbound__']['JobDescription']['source'];
+    text: FieldOutputTypes['__unbound__']['JobDescription']['text'];
+    title: FieldOutputTypes['__unbound__']['JobDescription']['title'];
+    updatedAt: FieldOutputTypes['__unbound__']['JobDescription']['updatedAt'];
+    userId: FieldOutputTypes['__unbound__']['JobDescription']['userId'];
     readonly [RelationKeys]?: never;
   };
   export type unbound_Resume = {
@@ -98,6 +109,7 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type unbound_TailoringRun = {
+    analysis: FieldOutputTypes['__unbound__']['TailoringRun']['analysis'];
     attempts: FieldOutputTypes['__unbound__']['TailoringRun']['attempts'];
     company: FieldOutputTypes['__unbound__']['TailoringRun']['company'];
     costUsd: FieldOutputTypes['__unbound__']['TailoringRun']['costUsd'];
@@ -106,11 +118,13 @@ export namespace Models {
     errorMessage: FieldOutputTypes['__unbound__']['TailoringRun']['errorMessage'];
     finishedAt: FieldOutputTypes['__unbound__']['TailoringRun']['finishedAt'];
     id: FieldOutputTypes['__unbound__']['TailoringRun']['id'];
+    idempotencyKey: FieldOutputTypes['__unbound__']['TailoringRun']['idempotencyKey'];
     jobDescription: FieldOutputTypes['__unbound__']['TailoringRun']['jobDescription'];
     jobTitle: FieldOutputTypes['__unbound__']['TailoringRun']['jobTitle'];
     model: FieldOutputTypes['__unbound__']['TailoringRun']['model'];
     promptVersion: FieldOutputTypes['__unbound__']['TailoringRun']['promptVersion'];
     repairPasses: FieldOutputTypes['__unbound__']['TailoringRun']['repairPasses'];
+    resultJson: FieldOutputTypes['__unbound__']['TailoringRun']['resultJson'];
     resumeId: FieldOutputTypes['__unbound__']['TailoringRun']['resumeId'];
     startedAt: FieldOutputTypes['__unbound__']['TailoringRun']['startedAt'];
     status: FieldOutputTypes['__unbound__']['TailoringRun']['status'];
@@ -147,6 +161,7 @@ export namespace Models {
 export declare const models: {
   __unbound__: {
     ChatMessage: Models.unbound_ChatMessage;
+    JobDescription: Models.unbound_JobDescription;
     Resume: Models.unbound_Resume;
     ResumeVersion: Models.unbound_ResumeVersion;
     RunLock: Models.unbound_RunLock;
@@ -197,6 +212,46 @@ type ContractBase = Omit<
                     'createdAt',
                     'role',
                     'threadId',
+                    'userId',
+                  ];
+                };
+                readonly kind: 'mongo-validator';
+                readonly validationAction: 'error';
+                readonly validationLevel: 'strict';
+              };
+            };
+            readonly job_descriptions: {
+              readonly indexes: readonly [
+                {
+                  readonly keys: readonly [
+                    { readonly direction: 1; readonly field: 'userId' },
+                    { readonly direction: 1; readonly field: 'updatedAt' },
+                  ];
+                  readonly kind: 'mongo-index';
+                  readonly name: 'userId_1_updatedAt_1';
+                },
+              ];
+              readonly kind: 'mongo-collection';
+              readonly validator: {
+                readonly jsonSchema: {
+                  readonly additionalProperties: false;
+                  readonly bsonType: 'object';
+                  readonly properties: {
+                    readonly _id: { readonly bsonType: 'objectId' };
+                    readonly company: { readonly bsonType: readonly ['null', 'string'] };
+                    readonly createdAt: { readonly bsonType: 'date' };
+                    readonly source: { readonly bsonType: 'string' };
+                    readonly text: { readonly bsonType: 'string' };
+                    readonly title: { readonly bsonType: readonly ['null', 'string'] };
+                    readonly updatedAt: { readonly bsonType: 'date' };
+                    readonly userId: { readonly bsonType: 'objectId' };
+                  };
+                  readonly required: readonly [
+                    '_id',
+                    'createdAt',
+                    'source',
+                    'text',
+                    'updatedAt',
                     'userId',
                   ];
                 };
@@ -376,6 +431,14 @@ type ContractBase = Omit<
                   readonly kind: 'mongo-index';
                   readonly name: 'userId_1_createdAt_1';
                 },
+                {
+                  readonly keys: readonly [
+                    { readonly direction: 1; readonly field: 'userId' },
+                    { readonly direction: 1; readonly field: 'idempotencyKey' },
+                  ];
+                  readonly kind: 'mongo-index';
+                  readonly name: 'userId_1_idempotencyKey_1';
+                },
               ];
               readonly kind: 'mongo-collection';
               readonly validator: {
@@ -384,6 +447,7 @@ type ContractBase = Omit<
                   readonly bsonType: 'object';
                   readonly properties: {
                     readonly _id: { readonly bsonType: 'objectId' };
+                    readonly analysis: { readonly bsonType: readonly ['null', 'string'] };
                     readonly attempts: { readonly bsonType: 'int' };
                     readonly company: { readonly bsonType: readonly ['null', 'string'] };
                     readonly costUsd: { readonly bsonType: 'double' };
@@ -391,11 +455,13 @@ type ContractBase = Omit<
                     readonly errorCode: { readonly bsonType: readonly ['null', 'string'] };
                     readonly errorMessage: { readonly bsonType: readonly ['null', 'string'] };
                     readonly finishedAt: { readonly bsonType: readonly ['null', 'date'] };
+                    readonly idempotencyKey: { readonly bsonType: readonly ['null', 'string'] };
                     readonly jobDescription: { readonly bsonType: 'string' };
                     readonly jobTitle: { readonly bsonType: readonly ['null', 'string'] };
                     readonly model: { readonly bsonType: 'string' };
                     readonly promptVersion: { readonly bsonType: 'string' };
                     readonly repairPasses: { readonly bsonType: 'int' };
+                    readonly resultJson: { readonly bsonType: readonly ['null', 'string'] };
                     readonly resumeId: { readonly bsonType: 'objectId' };
                     readonly startedAt: { readonly bsonType: readonly ['null', 'date'] };
                     readonly status: { readonly bsonType: 'string' };
@@ -525,6 +591,10 @@ type ContractBase = Omit<
       readonly namespace: '__unbound__' & NamespaceId;
       readonly model: 'ChatMessage';
     };
+    readonly job_descriptions: {
+      readonly namespace: '__unbound__' & NamespaceId;
+      readonly model: 'JobDescription';
+    };
     readonly resume_versions: {
       readonly namespace: '__unbound__' & NamespaceId;
       readonly model: 'ResumeVersion';
@@ -589,6 +659,56 @@ type ContractBase = Omit<
                 readonly role: { readonly field: 'role' };
                 readonly runId: { readonly field: 'runId' };
                 readonly threadId: { readonly field: 'threadId' };
+                readonly userId: { readonly field: 'userId' };
+              };
+            };
+          };
+          readonly JobDescription: {
+            readonly fields: {
+              readonly company: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/date@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/objectId@1' };
+              };
+              readonly source: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
+              readonly text: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
+              readonly title: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/date@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/objectId@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly collection: 'job_descriptions';
+              readonly fields: {
+                readonly company: { readonly field: 'company' };
+                readonly createdAt: { readonly field: 'createdAt' };
+                readonly id: { readonly field: '_id' };
+                readonly source: { readonly field: 'source' };
+                readonly text: { readonly field: 'text' };
+                readonly title: { readonly field: 'title' };
+                readonly updatedAt: { readonly field: 'updatedAt' };
                 readonly userId: { readonly field: 'userId' };
               };
             };
@@ -790,6 +910,10 @@ type ContractBase = Omit<
           };
           readonly TailoringRun: {
             readonly fields: {
+              readonly analysis: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
               readonly attempts: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/int32@1' };
@@ -822,6 +946,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/objectId@1' };
               };
+              readonly idempotencyKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
               readonly jobDescription: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
@@ -841,6 +969,10 @@ type ContractBase = Omit<
               readonly repairPasses: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/int32@1' };
+              };
+              readonly resultJson: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
               readonly resumeId: {
                 readonly nullable: false;
@@ -875,6 +1007,7 @@ type ContractBase = Omit<
             readonly storage: {
               readonly collection: 'tailoring_runs';
               readonly fields: {
+                readonly analysis: { readonly field: 'analysis' };
                 readonly attempts: { readonly field: 'attempts' };
                 readonly company: { readonly field: 'company' };
                 readonly costUsd: { readonly field: 'costUsd' };
@@ -883,11 +1016,13 @@ type ContractBase = Omit<
                 readonly errorMessage: { readonly field: 'errorMessage' };
                 readonly finishedAt: { readonly field: 'finishedAt' };
                 readonly id: { readonly field: '_id' };
+                readonly idempotencyKey: { readonly field: 'idempotencyKey' };
                 readonly jobDescription: { readonly field: 'jobDescription' };
                 readonly jobTitle: { readonly field: 'jobTitle' };
                 readonly model: { readonly field: 'model' };
                 readonly promptVersion: { readonly field: 'promptVersion' };
                 readonly repairPasses: { readonly field: 'repairPasses' };
+                readonly resultJson: { readonly field: 'resultJson' };
                 readonly resumeId: { readonly field: 'resumeId' };
                 readonly startedAt: { readonly field: 'startedAt' };
                 readonly status: { readonly field: 'status' };

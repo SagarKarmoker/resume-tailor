@@ -24,6 +24,8 @@ export interface DeleteAccountDeps {
   runs: RunRepository;
   locks: RunLockRepository;
   chats: ChatRepository;
+  /** Optional until every wiring provides it; when present, saved job descriptions are purged too. */
+  jobDescriptions?: { deleteForUser(userId: string): Promise<unknown> };
   usage: UsageRepository;
   blobStore: BlobStore;
   now?: () => Date;
@@ -39,6 +41,8 @@ export interface DeleteSummary {
   runs: number;
   threads: number;
   messages: number;
+  /** Saved job descriptions deleted; absent when no JD repository was wired. */
+  jobDescriptions?: number;
   blobsDeleted: number;
   blobsFailed: number;
 }
@@ -103,6 +107,12 @@ async function purgeUserData(
   const chats = await deps.chats.deleteForUser(userId);
   summary.threads += chats.threads.length;
   summary.messages += chats.messages.length;
+  if (deps.jobDescriptions !== undefined) {
+    const deleted = await deps.jobDescriptions.deleteForUser(userId);
+    // The Mongo adapter returns the deleted rows; tolerate a bare count from other adapters.
+    summary.jobDescriptions =
+      (summary.jobDescriptions ?? 0) + (Array.isArray(deleted) ? deleted.length : 0);
+  }
   await deps.usage.deleteForUser(userId);
   await deps.locks.deleteForResumes(resumes.map((resume) => resume.id));
   summary.resumes += (await deps.resumes.deleteForUser(userId)).length;

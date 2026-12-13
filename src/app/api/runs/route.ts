@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MongoJobDescriptionRepository } from "@/adapters/persistence/mongo/job-description-repository";
 import { MongoUsageRepository } from "@/adapters/persistence/mongo/usage-repository";
 import { runTailoringJob, type RunTailoringInput } from "@/application/tailoring/run-tailoring";
 import { UsageService } from "@/application/usage/usage-service";
@@ -23,14 +24,30 @@ import { SSE_HEARTBEAT_MS, eventStreamResponse, sseBytes, sseComment, sseFrame }
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BodySchema = z.object({
-  resumeId: z.string().regex(/^[0-9a-f]{24}$/, "resumeId must be a 24-character hex id"),
-  jobDescription: z.string().min(40).max(20_000),
-  jobTitle: z.string().max(120).optional(),
-  company: z.string().max(120).optional(),
-  /** Regenerate preferences (US-52, R-62): prompt context only, never a licence to invent. */
-  instructions: z.string().trim().max(2_000).optional(),
-});
+const BodySchema = z
+  .object({
+    resumeId: z.string().regex(/^[0-9a-f]{24}$/, "resumeId must be a 24-character hex id"),
+    jobDescription: z.string().min(40).max(20_000).optional(),
+    /** Saved job description from the JD library; when both text and id are sent, the id wins. */
+    jobDescriptionId: z
+      .string()
+      .regex(/^[0-9a-f]{24}$/, "jobDescriptionId must be a 24-character hex id")
+      .optional(),
+    jobTitle: z.string().max(120).optional(),
+    company: z.string().max(120).optional(),
+    /** Regenerate preferences (US-52, R-62): prompt context only, never a licence to invent. */
+    instructions: z.string().trim().max(2_000).optional(),
+  })
+  .refine((data) => data.jobDescription !== undefined || data.jobDescriptionId !== undefined, {
+    message: "Send jobDescription or jobDescriptionId",
+  });
+
+/** Idempotency-Key header: trimmed, capped at 128 chars, ignored when empty. */
+function resolveIdempotencyKey(request: Request): string | undefined {
+  const raw = request.headers.get("idempotency-key")?.trim();
+  if (raw === undefined || raw.length === 0) return undefined;
+  return raw.slice(0, 128);
+}
 
 /** Usage accounting wiring (US-71/72): caps and cost rates come from validated env. */
 function buildUsageService(requestId: string, userId: string): UsageService {
@@ -67,6 +84,28 @@ export const POST = handler(async (request, _context, requestId) => {
     });
   }
 
+  // Saved-JD resolution: when both jobDescriptionId and jobDescription are sent, the id wins
+  // and the stored text is authoritative; jobTitle/company default from the stored record
+  // when the body omits them.
+  let effectiveJobDescription = parsed.data.jobDescription;
+  let effectiveJobTitle = parsed.data.jobTitle;
+  let effectiveCompany = parsed.data.company;
+  if (parsed.data.jobDescriptionId !== undefined) {
+    const saved = await new MongoJobDescriptionRepository().findForUser(
+      user.id,
+      parsed.data.jobDescriptionId,
+    );
+    if (saved === undefined) {
+      throw new AppError("NOT_FOUND", "Saved job description not found");
+    }
+    effectiveJobDescription = saved.text;
+    effectiveJobTitle ??= saved.title;
+    effectiveCompany ??= saved.company;
+  }
+  // The BodySchema refine guarantees one of the two was sent; the id branch above always sets it.
+  const jobDescriptionText = effectiveJobDescription as string;
+  const idempotencyKey = resolveIdempotencyKey(request);
+
   const limit = await takeAiToken(user.id);
 
   // Daily run cap + monthly budget guard run after the rate limit and before any model spend.
@@ -78,10 +117,12 @@ export const POST = handler(async (request, _context, requestId) => {
   const input: RunTailoringInput = {
     userId: user.id,
     resumeId: parsed.data.resumeId,
-    jobDescription: parsed.data.jobDescription,
-    ...(parsed.data.jobTitle ? { jobTitle: parsed.data.jobTitle } : {}),
-    ...(parsed.data.company ? { company: parsed.data.company } : {}),
+    jobDescription: jobDescriptionText,
+    ...(effectiveJobTitle ? { jobTitle: effectiveJobTitle } : {}),
+    ...(effectiveCompany ? { company: effectiveCompany } : {}),
     ...(parsed.data.instructions ? { instructions: parsed.data.instructions } : {}),
+    // Passed through for the application layer's idempotency semantics.
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   };
 
   const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
@@ -97,6 +138,7 @@ export const POST = handler(async (request, _context, requestId) => {
         fidelity: result.fidelity,
         repairs: result.repairs,
         changes: result.changes,
+        analysis: result.analysis,
       },
       {
         status: 201,
@@ -155,6 +197,7 @@ export const POST = handler(async (request, _context, requestId) => {
             fidelity: result.fidelity,
             repairs: result.repairs,
             changes: result.changes,
+            analysis: result.analysis,
           });
         } catch (error) {
           const { body: failure } = toPublicError(error, requestId);

@@ -96,12 +96,12 @@ test("upload DOCX, tailor to a JD, and see the resulting version download", asyn
   await expect(page.getByRole("heading", { name: "Tailor to a job" })).toBeVisible();
 
   await page.getByLabel("Role title (optional)").fill("Senior Backend Engineer");
-  await page.getByLabel("Job description").fill(JOB_DESCRIPTION);
+  await page.getByRole("textbox", { name: "Job description" }).fill(JOB_DESCRIPTION);
   await page.getByRole("button", { name: "Tailor this resume" }).click();
 
   // Result card rendered by TailorForm on the SSE `done` frame.
   await expect(page.getByText("Accepted changes")).toBeVisible({ timeout: 90_000 });
-  const download = page.getByRole("link", { name: /^Download / }).first();
+  const download = page.locator('a[href^="/api/versions/"]', { hasText: /^Download / }).first();
   await expect(download).toBeVisible();
   await expect(download).toHaveAttribute("href", /\/api\/versions\//);
 

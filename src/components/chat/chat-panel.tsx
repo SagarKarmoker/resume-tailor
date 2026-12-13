@@ -55,9 +55,9 @@ function formatTime(value: string | undefined): string | undefined {
 /**
  * Resume chat panel (US-60).
  *
- * Answers are grounded in the resume and job description, and chatting never modifies the
- * uploaded file. When the backend reports `canApply`, an assistant message can optionally be
- * applied as a new version via `POST /api/resumes/[id]/chat/apply`.
+ * Answers are grounded in the resume and job description. When the backend reports `canApply`,
+ * an assistant message can optionally be applied as a new version via
+ * `POST /api/resumes/[id]/chat/apply`; applying a suggestion leaves the original file unchanged.
  * The latest thread is loaded on mount; the thread id returned by each send is kept so
  * follow-ups continue the same conversation.
  */
@@ -223,8 +223,10 @@ export function ChatPanel({ resumeId, className }: { resumeId: string; className
       <CardHeader>
         <CardTitle className="text-base">Discuss this resume</CardTitle>
         <CardDescription>
-          Answers are grounded in your resume and job description. Chat edits don&apos;t modify your
-          file.
+          Answers are grounded in your resume and job description.{" "}
+          {canApply
+            ? "Applying a suggestion creates a new version; your original stays unchanged."
+            : "Chat edits don't modify your file."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

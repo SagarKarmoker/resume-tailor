@@ -27,6 +27,9 @@ export interface TailoringRunRecord {
   errorCode?: string;
   errorMessage?: string;
   versionId?: string;
+  analysis?: string;
+  idempotencyKey?: string;
+  resultJson?: string;
   createdAt: Date;
   startedAt?: Date;
   finishedAt?: Date;
@@ -43,6 +46,9 @@ export interface NewRun {
   jobDescription: string;
   model: string;
   promptVersion: string;
+  analysis?: string;
+  idempotencyKey?: string;
+  resultJson?: string;
   createdAt: Date;
 }
 
@@ -83,6 +89,12 @@ export interface RunRepository {
     userId: string,
     resumeId: string,
   ): Promise<TailoringRunRecord | undefined>;
+  /**
+   * Lookup by the client-supplied idempotency key (scoped to the user). The backing index is
+   * NON-unique (multi-null inserts must not collide), so a same-key race may surface more than
+   * one row; callers should treat any hit as an existing run for that key.
+   */
+  findByIdempotencyKey(userId: string, key: string): Promise<TailoringRunRecord | undefined>;
   markRunning(id: string, startedAt: Date): Promise<void>;
   markCompleted(input: {
     id: string;
@@ -92,6 +104,10 @@ export interface RunRepository {
     costUsd: number;
     repairPasses: number;
     finishedAt: Date;
+    /** Serialised coverage analysis for this run (R-33); persisted only at completion. */
+    analysis?: string;
+    /** Serialised run output enabling idempotent replay (R-46). */
+    resultJson?: string;
   }): Promise<void>;
   markFailed(input: {
     id: string;

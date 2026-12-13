@@ -8,6 +8,7 @@ import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repos
 import { MongoVersionRepository } from "@/adapters/persistence/mongo/run-repository";
 import { getBlobStore } from "@/adapters/blob";
 import { buildVersionComparison } from "@/application/render/version-comparison";
+import { allBlocks } from "@/domain/document/types";
 import { VersionDiff } from "@/components/resumes/version-diff";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,16 @@ export default async function VersionComparisonPage({
 
   const { resume, version, diff, fidelity } = comparison;
 
+  const textPreviewBlocks =
+    version.format === "pdf"
+      ? undefined
+      : await loadTextPreviewBlocks(
+          user.id,
+          version.id,
+          resume.source.filename,
+          resume.source.mimeType,
+        ).catch(() => undefined);
+
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -112,9 +123,51 @@ export default async function VersionComparisonPage({
         The original file is unchanged and always available.
       </Alert>
 
+      {version.format === "pdf" ? (
+        <iframe
+          title="Version preview"
+          src={`/api/versions/${version.id}?inline=1`}
+          className="h-[70vh] w-full rounded border"
+          sandbox="allow-same-origin"
+        />
+      ) : (
+        <section className="flex flex-col gap-2 rounded border border-border p-4">
+          <h2 className="text-sm font-semibold tracking-tight">Text preview</h2>
+          {textPreviewBlocks !== undefined && textPreviewBlocks.length > 0 ? (
+            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap text-sm">
+              {textPreviewBlocks
+                .map((block) => block.text)
+                .filter((text) => text.length > 0)
+                .join("\n\n")}
+            </pre>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Text preview is unavailable for this version. Use Download to open the file.
+            </p>
+          )}
+        </section>
+      )}
+
       <VersionDiff diff={diff} />
     </div>
   );
+}
+
+async function loadTextPreviewBlocks(
+  userId: string,
+  versionId: string,
+  filename: string,
+  mimeType: string,
+) {
+  const record = await new MongoVersionRepository().findForUser(userId, versionId);
+  if (record === undefined) return undefined;
+  const bytes = await getBlobStore().get(record.blobKey);
+  const parsed = await createParserFor(filename, mimeType).parse({
+    filename,
+    mimeType,
+    bytes,
+  });
+  return allBlocks(parsed).slice(0, 40);
 }
 
 function BackLink({ resumeId, label }: { resumeId: string; label: string }) {

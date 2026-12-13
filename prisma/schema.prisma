@@ -67,12 +67,19 @@ model TailoringRun {
   errorCode      String?
   errorMessage   String?
   versionId      ObjectId?
+  // NON-unique index on idempotencyKey: Mongo unique indexes reject multiple nulls, which would
+  // break every run created without a key. A same-key/different-resume duplicate-key race under
+  // concurrency is accepted and documented at the application layer.
+  analysis       String?
+  idempotencyKey String?
+  resultJson     String?
   createdAt      DateTime
   startedAt      DateTime?
   finishedAt     DateTime?
 
   @@index([resumeId, createdAt])
   @@index([userId, createdAt])
+  @@index([userId, idempotencyKey])
   @@index([status])
   @@map("tailoring_runs")
 }
@@ -113,6 +120,20 @@ model ChatMessage {
 
   @@index([threadId, createdAt])
   @@map("chat_messages")
+}
+
+model JobDescription {
+  id        ObjectId @id @map("_id")
+  userId    ObjectId
+  title     String?
+  company   String?
+  text      String
+  source    String
+  createdAt DateTime
+  updatedAt DateTime
+
+  @@index([userId, updatedAt])
+  @@map("job_descriptions")
 }
 
 model UsageDaily {

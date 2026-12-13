@@ -24,16 +24,17 @@ function buildAuth() {
   const env = serverEnv();
   const client = getMongoClient();
 
-  // Mail transport (O-4): only `log` is implemented. An `smtp`/`api` selection makes
-  // `getMailer` throw, so fall back to the log mailer with a loud boot warning instead of
-  // failing auth construction — verification/reset mail must still be observable in dev.
+  // Mail transport (O-4): an `smtp` selection without `SMTP_URL` (or the not-yet-chosen
+  // `api` provider) makes `getMailer` throw, so fall back to the log mailer with a loud boot
+  // warning instead of failing auth construction — verification/reset mail must still be
+  // observable in dev. Send failures are likewise swallowed by `sendAuthMail` below.
   let mailer: Mailer;
   try {
     mailer = getMailer(env.MAILER_TRANSPORT);
   } catch (error) {
     logger.warn(
       { err: error, transport: env.MAILER_TRANSPORT },
-      "Production mail transport is not implemented (O-4); falling back to the log mailer",
+      "Mail transport unavailable; falling back to the log mailer",
     );
     mailer = new LogMailer();
   }

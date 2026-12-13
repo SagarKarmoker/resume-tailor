@@ -4,6 +4,7 @@ import { getCookies } from "better-auth/cookies";
 import { getBlobStore } from "@/adapters/blob";
 import { MongoChatRepository } from "@/adapters/persistence/mongo/chat-repository";
 import { getMongoClient, mongoBundle } from "@/adapters/persistence/mongo/db";
+import { MongoJobDescriptionRepository } from "@/adapters/persistence/mongo/job-description-repository";
 import { MongoResumeRepository } from "@/adapters/persistence/mongo/resume-repository";
 import { MongoRunLockRepository } from "@/adapters/persistence/mongo/run-lock-repository";
 import {
@@ -61,6 +62,7 @@ function buildDeps(log: ReturnType<typeof requestLogger>): DeleteAccountDeps {
     runs: new MongoRunRepository(),
     locks: new MongoRunLockRepository(),
     chats: new MongoChatRepository(),
+    jobDescriptions: new MongoJobDescriptionRepository(),
     usage: new MongoUsageRepository(),
     blobStore: getBlobStore(),
     now: () => new Date(),

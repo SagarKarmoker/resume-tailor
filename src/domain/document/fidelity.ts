@@ -19,6 +19,11 @@ export interface FidelityCheck {
   ok: boolean;
   weight: number;
   detail?: string;
+  /**
+   * Informational checks (e.g. PDF page count, R-55) are reported for transparency but never
+   * fail the report or move the score.
+   */
+  informational?: boolean;
 }
 
 export interface FidelityReport {
@@ -332,9 +337,21 @@ export function comparePdfFidelity(
       : {}),
   });
 
-  const totalWeight = checks.reduce((sum, check) => sum + check.weight, 0);
-  const earned = checks.reduce((sum, check) => sum + (check.ok ? check.weight : 0), 0);
-  const failures = checks.filter((check) => !check.ok).map((check) => check.name);
+  // Page count is reported, never judged (R-55): a reflowed PDF legitimately repaginates, so
+  // `source.sections` (one synthetic section per page) vs `output.sections` carries no signal
+  // about dropped content — the containment checks above already cover that.
+  checks.push({
+    name: "page-count",
+    ok: true,
+    informational: true,
+    weight: 0,
+    detail: `${source.sections.length} -> ${output.sections.length} pages`,
+  });
+
+  const scored = checks.filter((check) => !check.informational);
+  const totalWeight = scored.reduce((sum, check) => sum + check.weight, 0);
+  const earned = scored.reduce((sum, check) => sum + (check.ok ? check.weight : 0), 0);
+  const failures = scored.filter((check) => !check.ok).map((check) => check.name);
 
   return {
     valid: failures.length === 0,
