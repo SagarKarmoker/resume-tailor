@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileStack, MessageSquare, MonitorSmartphone, Settings } from "lucide-react";
+import { FileStack, MessageSquare, MonitorSmartphone, ScanSearch, Settings } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { href: "/resumes", label: "Resumes", icon: FileStack },
   { href: "/chat", label: "Chat", icon: MessageSquare },
+  { href: "/ats-checker", label: "ATS Checker", icon: ScanSearch },
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/settings/sessions", label: "Sessions", icon: MonitorSmartphone },
 ] as const;
@@ -41,7 +42,7 @@ export function AppNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile"
             className={cn(
               "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium hover:bg-accent sm:px-3",
               active && "bg-accent text-accent-foreground",
-              // Compact mobile row: icons hide on very small screens so all four fit.
+              // Compact mobile row: icons hide on very small screens so all five fit.
               isMobile && "shrink-0 whitespace-nowrap max-sm:[&_svg]:hidden",
             )}
           >
